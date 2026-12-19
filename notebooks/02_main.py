@@ -161,10 +161,17 @@ for i in ctrl_pos:
     loo_rows.append(((df[FEATURES].iloc[i][SELECTED] - mu) / sd).to_numpy())
 loo = median_pairwise_r(np.vstack(loo_rows))
 
-print(f"відтворюваність DMSO, наївно (центр по тих самих лунках): {naive:+.3f}")
-print(f"очікуваний артефакт центрування -1/(n-1):                 {-1/(n_ctrl-1):+.3f}")
-print(f"відтворюваність DMSO з leave-one-out нормалізацією:       {loo:+.3f}")
-print("\nПерше число подавати як шумовий поріг НЕ МОЖНА: це наслідок центрування.")
+naive_mean = float(np.mean([np.corrcoef(Z[IS_DMSO].to_numpy()[i], Z[IS_DMSO].to_numpy()[j])[0, 1]
+                            for i, j in combinations(range(n_ctrl), 2)]))
+print(f"відтворюваність DMSO, наївно, медіана 6 пар: {naive:+.3f}")
+print(f"те саме, середнє 6 пар:                     {naive_mean:+.3f}")
+print(f"нижня математична межа для СЕРЕДНЬОГО, -1/(n-1): {-1 / (n_ctrl - 1):+.3f}")
+print(f"відтворюваність DMSO з leave-one-out нормалізацією: {loo:+.3f}")
+assert naive_mean >= -1 / (n_ctrl - 1) - 1e-9, "середнє не може бути нижчим за межу"
+print("\nМедіана може лежати нижче -1/3, середнє не може: для n стандартизованих")
+print("векторів ||sum||^2 >= 0 задає цю межу жорстко. Тому порівнювати медіану")
+print("з -1/3 як з очікуваним значенням не можна, і ми цього не робимо.")
+print("Головне: перше число подавати як шумовий поріг НЕ МОЖНА, це наслідок центрування.")
 
 repro = pd.Series({c: median_pairwise_r(Z[(df['condition'] == c).to_numpy()].to_numpy())
                    for c in CONDITION_ORDER}).reindex(CONDITION_ORDER)
@@ -240,6 +247,210 @@ print(ratio.head(8).to_string(index=False))
 density = [f for f in SELECTED if "Count" in f or "Total" in f or "per Cell" in f or "with Org" in f]
 NO_COUNT = [f for f in SELECTED if f not in density]
 print(f"\nознак, прямо залежних від кількості об'єктів: {len(density)}; лишається {len(NO_COUNT)}")
+
+# %% [markdown]
+# ## 3.5 Зменшення розмірності
+#
+# Розмірність зменшуємо у два кроки, і це різні за природою кроки.
+#
+# **Крок перший, відбір ознак (238 -> 108).** Три фільтри кроку 2 ТЗ: нульова
+# дисперсія, CV у контролі нижче 0.1 %, кореляція |r| > 0.95. Останній прибирає
+# найбільше, бо ознаки Cell Painting дублюють одна одну за побудовою: площа,
+# периметр і діаметр того самого об'єкта це фактично одне вимірювання. Відбір
+# **не використовує мітки сполук**, тому не створює оптимістичного зсуву.
+#
+# **Крок другий, PCA (108 -> 2 для картинки).** PCA тут описовий інструмент, а не
+# тест: він показує, як влаштована варіація, але нічого не доводить. Рахуємо його
+# через SVD центрованої матриці, без додаткових залежностей.
+
+# %%
+Zc = Z.to_numpy() - Z.to_numpy().mean(axis=0)
+U, S, Vt = np.linalg.svd(Zc, full_matrices=False)
+scores = U * S
+expl = S ** 2 / (S ** 2).sum()
+
+# Знак компоненти в SVD довільний: v1 і -v1 описують ту саму вісь. Поки знак не
+# зафіксовано, знак будь-якої кореляції з PC1 не означає нічого. Фіксуємо так,
+# щоб контроль лежав на нижньому кінці PC1.
+if scores[IS_DMSO, 0].mean() > scores[:, 0].mean():
+    scores[:, 0] *= -1
+    Vt[0] *= -1
+
+steps = pd.DataFrame({
+    "крок": ["вихідні ознаки", "після нульової дисперсії", "після CV контролю > 0.1%",
+             "після |r| > 0.95", "PC1 + PC2"],
+    "ознак": [len(FEATURES),
+              int((df[FEATURES].var(ddof=1) > 0).sum()),
+              len(select_features(df[FEATURES], IS_DMSO, corr_threshold=1.1)),
+              len(SELECTED), 2],
+})
+steps["частка дисперсії"] = ["", "", "", "", f"{expl[:2].sum():.1%}"]
+print(steps.to_string(index=False))
+print(f"\nPC1 пояснює {expl[0]:.1%}, PC2 {expl[1]:.1%}, разом {expl[:2].sum():.1%}")
+print(f"компонент до 90 % дисперсії: {int(np.searchsorted(np.cumsum(expl), 0.90)) + 1}")
+
+rms_well = np.sqrt((Z.to_numpy() ** 2).mean(axis=1))
+pc = pd.DataFrame({"PC1": scores[:, 0], "PC2": scores[:, 1], "PC3": scores[:, 2],
+                   "condition": df["condition"], "compound": df["compound"],
+                   "dose": df["dose"], "cells": df[COUNT], "well": df["WELL LABEL"],
+                   "rms_z": rms_well})
+pc.to_csv(RESULTS / "main_pca_wells.csv", index=False, encoding="utf-8")
+pd.DataFrame({"component": np.arange(1, len(expl) + 1), "explained": expl,
+              "cumulative": np.cumsum(expl)}).to_csv(
+    RESULTS / "main_pca_variance.csv", index=False, encoding="utf-8")
+
+load = pd.Series(Vt[0], index=SELECTED)
+print("\nнайбільші навантаження PC1:")
+print(load.reindex(load.abs().sort_values(ascending=False).index).head(6).round(2).to_string())
+pd.DataFrame({"feature": SELECTED, "PC1": Vt[0], "PC2": Vt[1]}).to_csv(
+    RESULTS / "main_pca_loadings.csv", index=False, encoding="utf-8")
+
+# %% [markdown]
+# ### З чим пов'язана перша компонента
+#
+# Назвати PC1 «віссю сили ефекту» було б логічним стрибком: PC1 це проєкція зі
+# знаком на напрямок найбільшої дисперсії, а сила ефекту в нас виміряна іншою
+# величиною, RMS z, тобто довжиною вектора від центру контролю. Це різні речі, і
+# збіг треба показати, а не припустити.
+#
+# Другий підводний камінь: чотири лунки однієї умови це технічні репліки. p-value
+# звичайного тесту на 52 лунках трактував би їх як 52 незалежні спостереження й
+# вийшов би надмірно впевненим. Тому на рівні лунок наводимо лише коефіцієнт, як
+# описову величину, а тест рахуємо на 13 профілях умов.
+
+# %%
+rho_cells_well = stats.spearmanr(pc["PC1"], pc["cells"]).statistic
+print(f"на рівні лунок (n = {len(pc)}, технічні репліки, тому без p-value):")
+print(f"   PC1 проти кількості клітин: rho = {rho_cells_well:+.2f}")
+
+cond_pc = pc.groupby("condition")[["PC1", "cells", "rms_z"]].median().reindex(CONDITION_ORDER)
+r1 = stats.spearmanr(cond_pc["PC1"], cond_pc["cells"])
+r2 = stats.spearmanr(cond_pc["PC1"], cond_pc["rms_z"])
+print(f"\nна рівні профілів умов (n = {len(cond_pc)}):")
+print(f"   PC1 проти кількості клітин: rho = {r1.statistic:+.2f}, p = {r1.pvalue:.3f}")
+print(f"   PC1 проти сили ефекту RMS z: rho = {r2.statistic:+.2f}, p = {r2.pvalue:.3f}")
+
+# Віддалення вздовж PC1 від контролю, а не сама координата: саме цю величину
+# логічно порівнювати з RMS z, бо обидві міряють відхід від контрольного стану.
+dist_pc1 = (cond_pc["PC1"] - cond_pc.loc["DMSO 0.1%", "PC1"]).abs()
+r3 = stats.spearmanr(dist_pc1, cond_pc["rms_z"])
+print(f"   |PC1 - PC1(DMSO)| проти RMS z: rho = {r3.statistic:+.2f}, p = {r3.pvalue:.3f}")
+
+# %% [markdown]
+# ### Чи не циркулярна ця перевірка
+#
+# Частина ознак прямо залежить від кількості об'єктів у лунці (лічильники,
+# сумарні інтенсивності, «на клітину»). Якщо вони беруть участь у PCA, а потім
+# кількість клітин використовується як зовнішнє підтвердження змісту PC1, то
+# перевірка не незалежна. Перераховуємо PCA без них і дивимось, чи вціліє
+# картина. Повністю розв'язати це неможливо: щільність клітин впливає і на форму,
+# і на контакти з сусідами, і на сегментацію, тому навіть ознаки без слова Count
+# частково від неї залежать.
+
+# %%
+Zn = Z[NO_COUNT].to_numpy()
+Zn = Zn - Zn.mean(axis=0)
+Un, Sn, Vtn = np.linalg.svd(Zn, full_matrices=False)
+pc1_nc = Un[:, 0] * Sn[0]
+if pc1_nc[IS_DMSO].mean() > pc1_nc.mean():
+    pc1_nc = -pc1_nc
+expl_nc = Sn ** 2 / (Sn ** 2).sum()
+
+print(f"PCA без {len(SELECTED) - len(NO_COUNT)} ознак, залежних від кількості об'єктів "
+      f"({len(NO_COUNT)} ознак):")
+print(f"   PC1 пояснює {expl_nc[0]:.1%} проти {expl[0]:.1%} на повному наборі")
+rho_old_new = stats.spearmanr(pc1_nc, pc["PC1"].to_numpy()).statistic
+print(f"   нова PC1 проти старої: rho = {rho_old_new:+.4f}")
+for name, other in (("кількість клітин", pc["cells"].to_numpy()),
+                    ("RMS z", rms_well)):
+    r_old = stats.spearmanr(pc["PC1"].to_numpy(), other).statistic
+    r_new = stats.spearmanr(pc1_nc, other).statistic
+    print(f"   проти «{name}» на тих самих 52 лунках: стара {r_old:+.3f}, нова {r_new:+.3f}")
+print("   (якби rho(стара, нова) дорівнювало рівно 1, обидва стовпці збіглися б:")
+print("    рангова кореляція з третьою величиною залежить лише від рангів)")
+
+pd.DataFrame({"well": df["WELL LABEL"], "condition": df["condition"],
+              "PC1_all": pc["PC1"], "PC1_no_count": pc1_nc,
+              "cells": df[COUNT], "rms_z": rms_well}).to_csv(
+    RESULTS / "main_pca_no_count.csv", index=False, encoding="utf-8")
+
+# %% [markdown]
+# ### Чотири погляди на ті самі дві компоненти
+#
+# Один графік тут обманює, тому показуємо чотири. Якщо сполуки мають власні
+# фенотипи, на панелі Б точки однакового кольору мають триматися купи. Якщо
+# головне це доза, купи триматимуться однакові **символи**, а траєкторії на
+# панелі В підуть паралельно.
+#
+# Відрізки на панелі В не є виміряною неперервною траєкторією: вони лише
+# сполучають три спостережені рівні дози. Що відбувається між ними, ці дані не
+# кажуть.
+
+# %%
+CMAP = {"Piperine": "#1f77b4", "Cmpd 1": "#d62728", "Cmpd 2": "#2ca02c",
+        "Cmpd 3": "#9467bd", "DMSO": "#777777"}
+MARK = {"0.1%": "o", "EC20": "^", "EC50": "s", "EC90": "D"}
+
+def eta_sq(values, groups):
+    g = pd.Series(values).groupby(pd.Series(groups).to_numpy())
+    total = ((values - values.mean()) ** 2).sum()
+    within = sum(((v - v.mean()) ** 2).sum() for _, v in g)
+    return 1 - within / total
+
+
+eta_dose = eta_sq(pc["PC1"].to_numpy(), df["dose"])
+eta_cmp = eta_sq(pc["PC1"].to_numpy(), df["compound"])
+print(f"частка розкиду PC1, пояснена дозою: {eta_dose:.0%}; сполукою: {eta_cmp:.0%}")
+
+fig, ax = plt.subplots(2, 2, figsize=(11, 8.6))
+
+a = ax[0, 0]
+a.bar(np.arange(1, 11), expl[:10] * 100, color="#4C72A8")
+a.plot(np.arange(1, 11), np.cumsum(expl[:10]) * 100, color="#C1452B", marker="o", ms=4)
+a.axhline(90, color="0.6", lw=0.8, ls="--")
+a.set_xlabel("компонента")
+a.set_ylabel("дисперсія, %")
+a.set_title("А. Дві компоненти несуть майже все", loc="left", fontsize=10)
+
+b = ax[0, 1]
+for cond, g in pc.groupby("condition"):
+    cmp_, dose = cond.rsplit(" ", 1)
+    b.scatter(g["PC1"], g["PC2"], c=CMAP[cmp_], marker=MARK[dose], s=52,
+              edgecolor="white", lw=0.6)
+b.set_xlabel(f"PC1, {expl[0]:.0%}")
+b.set_ylabel(f"PC2, {expl[1]:.0%}")
+b.set_title(f"Б. Доза пояснює {eta_dose:.0%} розкиду PC1, сполука {eta_cmp:.0%}",
+            loc="left", fontsize=10)
+for cmp_, col in CMAP.items():
+    b.scatter([], [], c=col, label=cmp_, s=42)
+b.legend(frameon=False, fontsize=7.5, loc="best")
+
+c = ax[1, 0]
+cent = pc.groupby("condition")[["PC1", "PC2"]].mean()
+for cmp_ in COMPOUNDS:
+    p = cent.loc[[f"{cmp_} {d}" for d in DOSES]]
+    c.plot(p["PC1"], p["PC2"], color=CMAP[cmp_], marker="o", ms=5, lw=1.5, label=cmp_)
+    c.annotate(cmp_, xy=(p["PC1"].iloc[-1], p["PC2"].iloc[-1]), fontsize=7.5,
+               color=CMAP[cmp_], xytext=(4, 4), textcoords="offset points")
+d0 = cent.loc["DMSO 0.1%"]
+c.scatter(d0["PC1"], d0["PC2"], c="#777777", s=70, marker="*", zorder=5)
+c.annotate("DMSO", xy=(d0["PC1"], d0["PC2"]), fontsize=7.5, color="#555555",
+           xytext=(4, -10), textcoords="offset points")
+c.set_xlabel(f"PC1, {expl[0]:.0%}")
+c.set_ylabel(f"PC2, {expl[1]:.0%}")
+c.set_title("В. Траєкторії доз не паралельні й перетинаються", loc="left", fontsize=10)
+
+d = ax[1, 1]
+for cond, g in pc.groupby("condition"):
+    cmp_, dose = cond.rsplit(" ", 1)
+    d.scatter(g["cells"], g["PC1"], c=CMAP[cmp_], marker=MARK[dose], s=52,
+              edgecolor="white", lw=0.6)
+d.set_xlabel("кількість клітин у лунці")
+d.set_ylabel(f"PC1, {expl[0]:.0%}")
+d.set_title(f"Г. PC1 пов'язана зі зменшенням кількості клітин, rho = {rho_cells_well:+.2f}",
+            loc="left", fontsize=10)
+fig.tight_layout(pad=1.4)
+fig.savefig(FIGS / "main_pca.png", bbox_inches="tight")
 
 # %% [markdown]
 # ## 4. Міра відмінності від контролю
@@ -432,7 +643,7 @@ def unit(v):
     return v / n if n > 0 else v
 
 
-def lodo_condition_accuracy(label_of_condition, metric="euclidean"):
+def lodo_condition_accuracy(label_of_condition, metric="euclidean", only=None):
     """Точність на рівні умов. label_of_condition: умова -> сполука.
 
     metric='euclidean' враховує і напрямок, і амплітуду профілю.
@@ -441,7 +652,7 @@ def lodo_condition_accuracy(label_of_condition, metric="euclidean"):
     а доза у цій схемі якраз і винесена в тестовий фолд.
     """
     correct = 0
-    for dose in DOSES:
+    for dose in (DOSES if only is None else [only]):
         prof = fold_profiles[dose]
         train = [c for c in TREATED if not c.endswith(dose)]
         test = [c for c in TREATED if c.endswith(dose)]
@@ -456,22 +667,28 @@ def lodo_condition_accuracy(label_of_condition, metric="euclidean"):
             score = (-(vecs[c] @ cent.T) if metric == "cosine"
                      else ((vecs[c] - cent) ** 2).sum(axis=1))
             correct += (classes[int(score.argmin())] == label_of_condition[c])
-    return correct / len(TREATED)
+    return correct if only else correct / len(TREATED)
 
 
 true_label = {c: c.rsplit(" ", 1)[0] for c in TREATED}
-summary = {}
+summary, nulls = {}, {}
 for metric in ("euclidean", "cosine"):
     obs_m = lodo_condition_accuracy(true_label, metric)
     perm_m = np.array([lodo_condition_accuracy(lab, metric) for lab in all_perm])
     p_m = (perm_m >= obs_m).mean()
     summary[metric] = (obs_m, perm_m.mean(), np.percentile(perm_m, 95), p_m)
+    nulls[metric] = perm_m
     print(f"\nметрика {metric}: точність {obs_m:.3f} ({int(round(obs_m*12))}/12), "
           f"нуль {perm_m.mean():.3f}, 95-й процентиль {np.percentile(perm_m, 95):.3f}, "
           f"точне p = {p_m:.4f}  ({len(all_perm)} перестановок)")
 
+print("\nперенесення окремо за тестовою дозою (косинусна метрика):")
+for d in DOSES:
+    hit = lodo_condition_accuracy(true_label, "cosine", only=d)
+    print(f"   тестова доза {d}: {hit} з 4")
+
 obs, _, _, p_val = summary["cosine"]
-perm_acc = np.array([lodo_condition_accuracy(lab, "cosine") for lab in all_perm])
+perm_acc = nulls["cosine"]
 print("\nОсновною вважаємо косинусну метрику: амплітуда профілю це переважно доза,")
 print("а доза у цій схемі винесена в тестовий фолд, тому евклідова відстань її і міряє.")
 
@@ -532,22 +749,31 @@ for metric in ("euclidean", "cosine"):
 # Відсутність доказів відмінності це не доказ відсутності відмінності. Щоб не
 # підміняти одне одним, рахуємо, яка точність узагалі була б значущою.
 #
-# Спрощена модель із 12 незалежними прогнозами й біноміальним нулем 0.25 дає
-# критичне значення й потужність нижче. Прогнози насправді залежні через спільний
-# контроль і перекриття навчальних фолдів, тому це **ілюстрація масштабу проблеми**,
-# а не оцінка потужності нашого пермутаційного тесту.
+# Критичне значення беремо **з самого нульового розподілу**, а не з біному.
+# Біноміальна модель припускала б, що 12 прогнозів незалежні, а вони не є:
+# навчальні фолди перетинаються, кількість представників кожного класу в
+# тестовому фолді фіксована, і всі умови нормовані на один спільний контроль.
+# Нульовий розподіл із 576 перестановок усе це відтворює точно.
 
 # %%
 n_pred = len(TREATED)
-crit = next(k for k in range(n_pred + 1) if stats.binom.sf(k - 1, n_pred, 0.25) <= 0.05)
-print(f"прогнозів: {n_pred}, нуль 0.25, одностороння alpha 0.05")
-print(f"для значущості потрібно щонайменше {crit}/{n_pred} = {crit/n_pred:.1%}")
-print("\nпотужність спрощеної біноміальної моделі:")
-for true_acc in (0.35, 0.40, 0.50, 0.60, 0.70, 0.80):
-    print(f"   справжня точність {true_acc:.0%}: потужність "
-          f"{stats.binom.sf(crit - 1, n_pred, true_acc):.1%}")
-print("\nОтже навіть удвічі кращий за випадок класифікатор цей тест побачив би")
-print("менш ніж у половині випадків. Формулювання висновку має це враховувати.")
+print(f"прогнозів: {n_pred}, одностороння alpha 0.05")
+print("критичне значення з точного нульового розподілу:")
+for metric, null in nulls.items():
+    k_crit = next(k for k in range(n_pred + 1)
+                  if (null >= k / n_pred - 1e-9).mean() <= 0.05)
+    print(f"   {metric}: треба щонайменше {k_crit}/{n_pred} = {k_crit / n_pred:.1%} "
+          f"(нуль у середньому {null.mean():.1%})")
+
+# Для порівняння: що сказала б наївна біноміальна модель. Це ілюстрація масштабу
+# проблеми, а не оцінка потужності нашого тесту: справжня потужність потребувала б
+# симуляції альтернативи з повним відтворенням процедури класифікації.
+crit_b = next(k for k in range(n_pred + 1) if stats.binom.sf(k - 1, n_pred, 0.25) <= 0.05)
+print(f"\nдля порівняння, біноміальна модель із незалежними прогнозами: {crit_b}/{n_pred}")
+print("її оцінки потужності (НЕ потужність нашого тесту, лише орієнтир):")
+for true_acc in (0.35, 0.50, 0.70):
+    print(f"   за справжньої точності {true_acc:.0%}: "
+          f"{stats.binom.sf(crit_b - 1, n_pred, true_acc):.0%}")
 
 # допоміжна перевірка на рівні лунок
 pred, truth = [], []
@@ -574,6 +800,69 @@ pd.DataFrame({"condition_level_accuracy": [obs], "n_permutations": [len(all_perm
               "exact_p_value": [p_val], "well_level_accuracy": [acc_well]}).to_csv(
     RESULTS / "main_classification.csv", index=False, encoding="utf-8")
 
+
+# %% [markdown]
+# ### 7.3 А всередині однієї дози сполуки розрізняються?
+#
+# Попередній тест питав конкретну річ: чи переноситься інформація про сполуку
+# **між дозами**. Негативна відповідь на нього не означає, що сполуки взагалі
+# однакові. Можливий і такий світ: на кожному рівні дози чотири сполуки
+# розрізняються ідеально, але зі зміною дози профіль змінюється настільки, що
+# центроїди, пораховані на інших дозах, стають непридатними.
+#
+# Перевіряємо саме це: усередині кожного рівня дози, leave-one-well-out по
+# 16 лунках, чотири групи, орієнтир 25 %.
+#
+# **Чим це НЕ є.** Нуль нижче отримано перемішуванням міток між окремими лунками
+# того самого рівня дози. Така перестановка руйнує просторову структуру, яка в
+# справжніх даних є: чотири репліки однієї умови стоять сусідніми лунками одного
+# рядка. Умова обмінності порушена, тому p-value тут **не є доказом специфічності
+# сполуки**: систематичний ефект рядка дав би такі самі числа за цілковитої
+# відсутності різниці між сполуками. Перестановка цілими рядками не рятує, бо
+# лише перейменовує класи й лишає точність незмінною.
+#
+# Тому точності нижче читаємо як **описову міру роздільності груп лунок**, а
+# p-value як порівняння з випадковим перемішуванням без урахування позиції.
+# Чи має ця роздільність біологічне походження, цей планшет сказати не може.
+
+# %%
+rng = np.random.default_rng(20261219)
+
+
+def within_dose_accuracy(labels, z):
+    """LOO по лунках одного рівня дози, nearest centroid, евклідова відстань."""
+    idx = range(len(z))
+    lab = np.asarray(labels)
+    hit = 0
+    for k in range(len(idx)):
+        keep = np.ones(len(idx), bool)
+        keep[k] = False
+        classes = sorted(set(lab[keep]))
+        cent = np.vstack([z[keep][lab[keep] == c].mean(axis=0) for c in classes])
+        hit += classes[int(((z[k] - cent) ** 2).sum(axis=1).argmin())] == lab[k]
+    return hit / len(idx)
+
+
+rows = []
+for dose in DOSES:
+    idx = well_idx[(df["dose"] == dose).to_numpy() & ~IS_DMSO]
+    true_lab = df["compound"].iloc[idx].to_numpy()
+    zw = Z.iloc[idx].to_numpy()
+    obs_d = within_dose_accuracy(true_lab, zw)
+    null = np.array([within_dose_accuracy(rng.permutation(true_lab), zw)
+                     for _ in range(2000)])
+    p = (null >= obs_d).mean()
+    rows.append({"dose": dose, "n_wells": len(idx), "accuracy": obs_d,
+                 "perm_mean": null.mean(), "p_value": p})
+    print(f"{dose}: {obs_d * len(idx):.0f}/{len(idx)} = {obs_d:.0%}, "
+          f"нуль {null.mean():.0%}, p = {p:.4f}")
+
+within = pd.DataFrame(rows)
+within.to_csv(RESULTS / "main_within_dose.csv", index=False, encoding="utf-8")
+print("\nЧитати це треба так: всередині дози лунки однієї групи схожі між собою")
+print("більше, ніж на чужі, і на EC90 роздільність повна. Але група це одночасно")
+print("і сполука, і рядок планшета, тому біологічне походження цієї роздільності")
+print("з цих даних не встановлюється.")
 # %% [markdown]
 # ## 8. Чутливість до методичних рішень
 
@@ -696,7 +985,6 @@ axes[1].set_title("Кількість клітин проти дози")
 axes[1].legend(frameon=False, fontsize=8)
 fig.tight_layout()
 fig.savefig(FIGS / "main_dose_response.png", bbox_inches="tight")
-plt.show()
 
 fig, ax = plt.subplots(figsize=(6.4, 4.4))
 im = ax.imshow(heat.to_numpy().astype(float), cmap="magma", aspect="auto")
@@ -707,7 +995,6 @@ ax.grid(False)
 fig.colorbar(im, ax=ax, shrink=0.8)
 fig.tight_layout()
 fig.savefig(FIGS / "main_structure_heatmap.png", bbox_inches="tight")
-plt.show()
 
 fig, ax = plt.subplots(figsize=(5.8, 5.0))
 im = ax.imshow(cos.to_numpy(), cmap="RdBu_r", vmin=-1, vmax=1)
@@ -718,6 +1005,5 @@ ax.grid(False)
 fig.colorbar(im, ax=ax, shrink=0.8)
 fig.tight_layout()
 fig.savefig(FIGS / "main_cosine_similarity.png", bbox_inches="tight")
-plt.show()
 
 print("фігури записано в", FIGS)

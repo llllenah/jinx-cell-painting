@@ -118,47 +118,111 @@ def fig_structures():
     plt.close(fig)
 
 
-def fig_null_and_power():
+def fig_pca():
+    """Дві панелі: хмара лунок із траєкторіями доз і PC1 проти кількості клітин."""
+    pc = pd.read_csv(RESULTS / "main_pca_wells.csv")
+    var = pd.read_csv(RESULTS / "main_pca_variance.csv")
+    e1, e2 = var["explained"].iloc[0], var["explained"].iloc[1]
+    cmap = {"Piperine": "#1f77b4", "Cmpd 1": "#C1452B", "Cmpd 2": "#2E7D4F",
+            "Cmpd 3": "#7A5BA6", "DMSO": "#8A8A8A"}
+    mark = {"0.1%": "o", "EC20": "^", "EC50": "s", "EC90": "D"}
+
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11.3, 3.05),
+                               gridspec_kw={"width_ratios": [1.12, 1]})
+
+    for cond, g in pc.groupby("condition"):
+        cmp_, dose = cond.rsplit(" ", 1)
+        a.scatter(g["PC1"], g["PC2"], c=cmap[cmp_], marker=mark[dose], s=26,
+                  alpha=0.40, edgecolor="none")
+    cent = pc.groupby(["compound", "dose"])[["PC1", "PC2"]].median()
+    for cmp_ in ("Piperine", "Cmpd 1", "Cmpd 2", "Cmpd 3"):
+        p = cent.loc[cmp_].reindex(["EC20", "EC50", "EC90"])
+        a.plot(p["PC1"], p["PC2"], color=cmap[cmp_], lw=1.3, zorder=3, alpha=0.9)
+        for dose, row in p.iterrows():
+            a.scatter(row["PC1"], row["PC2"], c=cmap[cmp_], marker=mark[dose],
+                      s=66, edgecolor="white", lw=0.8, zorder=4)
+        a.annotate(cmp_, xy=(p["PC1"].iloc[-1], p["PC2"].iloc[-1]), fontsize=8,
+                   color=cmap[cmp_], xytext=(5, 3), textcoords="offset points")
+    d0 = cent.loc[("DMSO", "0.1%")]
+    a.scatter(d0["PC1"], d0["PC2"], c="#8A8A8A", s=110, marker="*", zorder=5)
+    a.annotate("DMSO", xy=(d0["PC1"], d0["PC2"]), fontsize=8, color="#666666",
+               xytext=(6, -10), textcoords="offset points")
+    a.set_xlabel(f"PC1, {e1:.0%}", fontsize=8.5)
+    a.set_ylabel(f"PC2, {e2:.0%}", fontsize=8.5)
+    a.set_title("Лінії сполучають три виміряні дози, це не неперервний шлях",
+                fontsize=9.5, color=INK, loc="left", pad=8)
+    a.tick_params(labelsize=8)
+    for dose, m in mark.items():
+        a.scatter([], [], c="#555555", marker=m, s=34, label=dose)
+    a.legend(frameon=False, fontsize=7.5, loc="upper left", handletextpad=0.1,
+             borderpad=0.1, labelspacing=0.3)
+
+    for cond, g in pc.groupby("condition"):
+        cmp_, dose = cond.rsplit(" ", 1)
+        b.scatter(g["cells"], g["PC1"], c=cmap[cmp_], marker=mark[dose], s=46,
+                  edgecolor="white", lw=0.6)
+    rho = pc["PC1"].corr(pc["cells"], method="spearman")
+    b.set_xlabel("кількість клітин у лунці", fontsize=8.5)
+    b.set_ylabel(f"PC1, {e1:.0%}", fontsize=8.5)
+    b.set_title(f"Та сама вісь, збоку: rho = {rho:+.2f} з кількістю клітин",
+                fontsize=9.5, color=INK, loc="left", pad=8)
+    b.tick_params(labelsize=8)
+    fig.tight_layout(pad=0.4, w_pad=2.4)
+    fig.savefig(SLIDE_FIGS / "pca.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def fig_classification():
+    """Контраст: усередині дози сполуки розрізняються, між дозами ні."""
     null = pd.read_csv(RESULTS / "main_permutation_null.csv")
     clf = pd.read_csv(RESULTS / "main_classification.csv").iloc[0]
+    wd = pd.read_csv(RESULTS / "main_within_dose.csv")
     obs = float(clf["condition_level_accuracy"])
 
-    fig, axes = plt.subplots(1, 2, figsize=(11.2, 3.15),
-                             gridspec_kw={"width_ratios": [1.15, 1]})
-    a = axes[0]
-    at_or_above = null["accuracy"] >= obs - 1e-9
-    a.bar(null["accuracy"], null["count"], width=0.062,
-          color=[ACCENT if k else HAIR for k in at_or_above], edgecolor="none")
-    a.axvline(obs, color=WARM, lw=1.8)
-    a.annotate(f"спостережено {obs:.0%}", xy=(obs, null["count"].max() * 0.93),
-               xytext=(obs + 0.075, null["count"].max() * 0.97), fontsize=8.5,
-               color=WARM, arrowprops=dict(arrowstyle="-", color=WARM, lw=0.9))
-    a.text(0.40, null["count"].max() * 0.55,
-           "467 із 576 перестановок\nвлучають не гірше", fontsize=8.5,
-           color=ACCENT, linespacing=1.5)
-    a.set_xlabel("точність класифікації сполуки", fontsize=8.5)
-    a.set_ylabel("перестановок", fontsize=8.5)
-    a.set_title("Точний нуль, усі 576 перестановок", fontsize=9.5,
-                color=INK, loc="left", pad=8)
-    a.tick_params(labelsize=8)
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11.2, 3.1),
+                               gridspec_kw={"width_ratios": [1, 1.05]})
 
-    b = axes[1]
-    acc = np.array([0.35, 0.40, 0.50, 0.60, 0.70, 0.80])
-    pw = np.array([0.085, 0.158, 0.387, 0.665, 0.882, 0.981])
-    b.plot(acc * 100, pw * 100, marker="o", color=ACCENT, lw=1.6, ms=4.5)
-    b.axhline(80, color=GREY, lw=0.8, ls="--")
-    b.text(36, 82, "80 %", fontsize=8, color=GREY)
-    b.axvline(58.3, color=WARM, lw=1.2)
-    b.text(59.5, 12, "поріг значущості\n58 %, тобто 7 із 12", fontsize=8.5,
-           color=WARM, linespacing=1.5)
-    b.set_xlabel("істинна точність класифікатора, %", fontsize=8.5)
-    b.set_ylabel("шанс її побачити, %", fontsize=8.5)
-    b.set_title("Що цей тест узагалі здатен виявити", fontsize=9.5,
-                color=INK, loc="left", pad=8)
+    pos = np.arange(len(wd))
+    a.bar(pos, wd["accuracy"] * 100, width=0.56, color=ACCENT, edgecolor="none")
+    a.axhline(25, color=WARM, lw=1.2, ls="--")
+    a.text(len(wd) - 0.42, 27, "випадок, 25 %", fontsize=8, color=WARM,
+           ha="right")
+    for i, r in wd.iterrows():
+        a.text(i, r["accuracy"] * 100 + 2.5,
+               f"{r['accuracy'] * r['n_wells']:.0f}/{r['n_wells']:.0f}",
+               ha="center", fontsize=9, color=INK)
+        a.text(i, 6, "p < 0.001" if r["p_value"] < 0.001 else f"p = {r['p_value']:.2f}",
+               ha="center", fontsize=8, color="white")
+    a.set_xticks(pos, wd["dose"], fontsize=9)
+    a.set_ylabel("точність, %", fontsize=8.5)
+    a.set_ylim(0, 118)
+    a.tick_params(labelsize=8)
+    a.set_title("Усередині однієї дози: 16 лунок, 4 групи, LOO (описово)",
+                fontsize=9.5, color=INK, loc="left", pad=8)
+
+    at_or_above = null["accuracy"] >= obs - 1e-9
+    b.bar(null["accuracy"] * 100, null["count"], width=6.2,
+          color=[ACCENT if k else HAIR for k in at_or_above], edgecolor="none")
+    b.axvline(obs * 100, color=WARM, lw=1.8)
+    top = null["count"].max()
+    b.set_ylim(0, top * 1.22)
+    b.annotate(f"спостережено {obs:.0%}", xy=(obs * 100, top * 1.02),
+               xytext=(obs * 100 + 5, top * 1.13), fontsize=8.5, color=WARM,
+               arrowprops=dict(arrowstyle="-", color=WARM, lw=0.9))
+    n_ge = int(null.loc[at_or_above, "count"].sum())
+    b.text(40, top * 0.52,
+           f"{n_ge} із {int(null['count'].sum())} перестановок\nвлучають не гірше",
+           fontsize=8.5, color=ACCENT, linespacing=1.5)
+    b.axvline(58.3, color=GREY, lw=1.0, ls="--")
+    b.text(59.5, top * 0.18, "поріг значущості\n7 із 12", fontsize=8,
+           color=GREY, linespacing=1.5)
+    b.set_xlabel("точність, %", fontsize=8.5)
+    b.set_ylabel("перестановок", fontsize=8.5)
     b.tick_params(labelsize=8)
-    b.set_ylim(0, 105)
+    b.set_title("Між дозами: навчання на двох, перевірка на третій",
+                fontsize=9.5, color=INK, loc="left", pad=8)
     fig.tight_layout(pad=0.4, w_pad=2.6)
-    fig.savefig(SLIDE_FIGS / "null_power.png", bbox_inches="tight")
+    fig.savefig(SLIDE_FIGS / "classification.png", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -242,127 +306,149 @@ def build():
     prs.slide_width, prs.slide_height = Inches(W), Inches(H)
     blank = prs.slide_layouts[6]
 
-    # 1. обкладинка
-    s = prs.slides.add_slide(blank)
-    background(s, DARK)
-    textbox(s, M, 2.25, 10, 0.3, "WINTER OMICS HACKATHON  ·  ТРЕК ENAMINE",
-            11, BODY_FONT, "#7FA8BC", bold=True)
-    textbox(s, M, 2.78, 11.2, 1.9,
-            "Що ці дані дозволяють стверджувати,\nа що ні", 40, HEAD_FONT,
-            "#F5F1EA", line=1.14)
-    rule(s, M, 4.92, 3.1, "#7FA8BC", 1.2)
-    textbox(s, M, 5.22, 10.5, 1.0,
-            "Фенотипове профілювання 4T1 і MDA-MB-231 за Cell Painting.\n"
-            "52 лунки, 238 ознак, один нерандомізований планшет.",
-            13.5, BODY_FONT, "#C3CDD6", line=1.5)
-    textbox(s, M, H - 1.15, 6, 0.3, "Команда JINX", 13, HEAD_FONT, "#F5F1EA")
-
-    # 2. конфаундинг
+    # ---------------------------------------------------------------- 1
     s = prs.slides.add_slide(blank)
     background(s, PAPER)
-    header(s, "Дизайн експерименту",
-           "Кожна умова займає цілий рядок, тому ефект рядка\n"
-           "й ефект сполуки не розділяються в принципі", 2)
-    s.shapes.add_picture(str(SLIDE_FIGS / "plate.png"), Inches(M), Inches(2.52),
-                         height=Inches(4.35))
+    textbox(s, M, 0.46, 10, 0.3,
+            "WINTER OMICS HACKATHON  ·  ТРЕК ENAMINE  ·  КОМАНДА JINX",
+            10.5, BODY_FONT, ACCENT, bold=True)
+    textbox(s, M, 0.82, 11.3, 1.3,
+            "Кожна умова займає цілий рядок планшета,\n"
+            "тому ефект рядка й ефект сполуки нероздільні",
+            25, HEAD_FONT, INK, line=1.16)
+    rule(s, M, 2.20, W - 2 * M)
+    s.shapes.add_picture(str(SLIDE_FIGS / "plate.png"), Inches(M), Inches(2.46),
+                         height=Inches(4.3))
     x = 6.55
-    textbox(s, x, 2.56, 5.9, 0.3, "ЩО З ЦЬОГО ВИПЛИВАЄ", 10, BODY_FONT, ACCENT,
+    textbox(s, x, 2.50, 5.9, 0.3, "ЩО З ЦЬОГО ВИПЛИВАЄ", 10, BODY_FONT, ACCENT,
             bold=True)
-    textbox(s, x, 2.98, 5.95, 3.1,
-            "Контроль стоїть лише в рядку B, у верхнього краю планшета. "
-            "Усі z-оцінки нормуються на найуразливішу позицію.\n"
-            "Чотири лунки однієї умови сусідні, тож це технічні репліки, "
-            "а не незалежні спостереження.\n"
-            "Ефект колонки перевірено трьома тестами: монотонний тренд, "
-            "крайові колонки проти внутрішніх і кореляція кожної ознаки з "
-            "номером колонки. Доказів не знайдено, але на чотирьох лунках "
-            "це не те саме, що доведена відсутність.",
-            12.5, BODY_FONT, INK, space=11, line=1.42)
-    rule(s, x, 5.74, 5.95)
-    textbox(s, x, 5.94, 5.9, 0.3, "ДЕТАЛЬ, ЯКУ ЛЕГКО ПРОҐАВИТИ", 10, BODY_FONT,
-            WARM, bold=True)
-    textbox(s, x, 6.36, 5.95, 0.9,
-            "Рядка K в наборі немає, і EC20 для Cmpd 2 перенесено в рядок O, "
-            "під усі рядки Cmpd 3. Хто читає карту на автоматі, переплутає мітки.",
-            12.5, BODY_FONT, INK, line=1.42)
+    textbox(s, x, 2.90, 5.95, 2.2,
+            "Контроль стоїть лише в рядку B, біля верхнього краю. Усі z-оцінки "
+            "нормуються на найуразливішу позицію.\n"
+            "Чотири лунки однієї умови сусідні, тож це технічні репліки, а не "
+            "незалежні спостереження. Одиницею аналізу всюди далі є профіль "
+            "умови, не лунка.\n"
+            "Ефект колонки перевірено трьома тестами, доказів не знайдено. "
+            "Ефект рядка не перевіряється взагалі.",
+            12, BODY_FONT, INK, space=10, line=1.40)
+    rule(s, x, 5.18, 5.95)
+    textbox(s, x, 5.34, 5.9, 0.3, "КОНТРОЛЬ ЯКОСТІ, WARM-UP", 10, BODY_FONT,
+            ACCENT, bold=True)
+    textbox(s, x, 5.74, 5.95, 1.3,
+            "52 лунки · 238 → 233 → 108 ознак після трьох фільтрів\n"
+            "8 з 12 умов пройшли поріг відтворюваності 0.8\n"
+            "усі 4, що не пройшли, це EC20",
+            12, BODY_FONT, INK, line=1.46)
 
-    # 3. спільний фенотип
+    # ---------------------------------------------------------------- 2
     s = prs.slides.add_slide(blank)
     background(s, PAPER)
-    header(s, "Ознаки і структури",
-           "Усі чотири сполуки рухають клітину в один бік,\n"
-           "а відрізняються переважно силою", 3)
+    header(s, "Вибір представлення даних",
+           "Домінантна вісь варіації це сила спільної відповіді,\n"
+           "а не ідентичність сполуки", 2)
+    s.shapes.add_picture(str(SLIDE_FIGS / "pca.png"), Inches(M), Inches(2.42),
+                         width=Inches(W - 2 * M))
+    rule(s, M, 5.72, W - 2 * M)
+    textbox(s, M, 5.88, 5.3, 1.5,
+            "PC1 56.9 % · PC2 12.4 % · разом 69.3 % · до 90 % треба 5 компонент. "
+            "Доза пояснює 62 % розкиду PC1, сполука 26 %.\n"
+            "Що PC1 справді є віссю сили ефекту, показано окремо: rho з RMS z "
+            "дорівнює +0.97, а з віддаленням від DMSO уздовж PC1 +0.99.",
+            11.5, BODY_FONT, INK, space=8, line=1.38)
+    textbox(s, 6.55, 5.88, 5.95, 1.5,
+            "Чого це представлення не передає: 30.7 % дисперсії поза площиною; "
+            "малодисперсні ознаки, що могли б розрізняти сполуки, бо PCA "
+            "максимізує дисперсію й міток не бачить; знак і природу змін "
+            "окремих ознак. Тому поруч іде теплова карта.",
+            11.5, BODY_FONT, GREY, line=1.38)
+
+    # ---------------------------------------------------------------- 3
+    s = prs.slides.add_slide(blank)
+    background(s, PAPER)
+    header(s, "Фенотип і доза",
+           "Сила ефекту росте з дозою у трьох сполук із чотирьох,\n"
+           "а напрямок зміни в усіх однаковий", 3)
     s.shapes.add_picture(str(SLIDE_FIGS / "structures.png"), Inches(M),
                          Inches(2.5), height=Inches(4.05))
     x = 8.35
     textbox(s, x, 2.54, 4.15, 0.3, "НА EC90 ПРОВІДНІ ОЗНАКИ ОДНАКОВІ", 10,
             BODY_FONT, ACCENT, bold=True)
-    textbox(s, x, 2.96, 4.15, 2.6,
+    textbox(s, x, 2.96, 4.15, 2.5,
             "Площа ядра падає, z від −53 до −66.\n"
             "Сигнал РНК і ядерець росте, z від +47 до +87.\n"
             "Однорідність хроматину падає.\n"
-            "Це справджується для всіх чотирьох сполук без винятку.",
-            12.5, BODY_FONT, INK, space=9, line=1.42)
-    rule(s, x, 5.62, 4.15)
-    textbox(s, x, 5.78, 4.2, 1.2,
-            "Cmpd 3 немонотонна: на EC90 ефект удвічі слабший, ніж на EC50, "
-            "при тому самому напрямку (проєкція 0.52, косинус +0.85). "
-            "Клітин лишається 32 %. Схоже на селекцію вцілілих.",
-            11.5, BODY_FONT, GREY, line=1.38)
+            "Так у всіх чотирьох сполук без винятку.",
+            12, BODY_FONT, INK, space=9, line=1.40)
+    rule(s, x, 5.30, 4.15)
+    textbox(s, x, 5.46, 4.2, 0.3, "ВИНЯТОК", 10, BODY_FONT, WARM, bold=True)
+    textbox(s, x, 5.86, 4.2, 1.5,
+            "Cmpd 3 немонотонна: RMS z падає з 12.3 на EC50 до 7.5 на EC90, тобто "
+            "до 61 %, за збереженого напрямку (косинус +0.85). Клітин лишається "
+            "32 %, розкид між репліками найбільший. Схоже на селекцію вцілілих.",
+            11.5, BODY_FONT, GREY, line=1.36)
+    textbox(s, M, 6.72, 7.2, 0.4,
+            "Комірка це RMS z по ознаках каналу, тому знак зміни в ній "
+            "втрачається, а одна сильна ознака може визначити колір усієї групи.",
+            10.5, BODY_FONT, GREY, italic=True)
 
-    # 4. головний результат
+    # ---------------------------------------------------------------- 4
     s = prs.slides.add_slide(blank)
     background(s, PAPER)
     header(s, "Розрізнення сполук",
-           "Дозогенералізовної сигнатури сполуки не виявлено,\n"
-           "і ми показуємо межу цього твердження", 4)
-    s.shapes.add_picture(str(SLIDE_FIGS / "null_power.png"), Inches(M),
-                         Inches(2.46), width=Inches(W - 2 * M))
-    rule(s, M, 5.98, W - 2 * M)
-    textbox(s, M, 6.14, 5.3, 1.1,
-            "Nearest centroid, leave-one-dose-level-out на 12 профілях умов. "
-            "Евклідова метрика 3 з 12 (p = 0.57), косинусна 2 з 12 (p = 0.81). "
-            "Відбір ознак міткосліпий і однаковий для спостереженого й для нуля.",
-            11.5, BODY_FONT, GREY, line=1.38)
-    textbox(s, 6.55, 6.14, 5.95, 1.1,
-            "Писати «сполуки нерозрізнювані» ми не маємо права. Чесне "
-            "формулювання: відмінностей не виявлено цим методом, і потужність "
-            "дизайну не дозволяє виключити їх існування.",
+           "Усередині дози групи лунок роздільні,\n"
+           "але між дозами підпис не переноситься", 4)
+    s.shapes.add_picture(str(SLIDE_FIGS / "classification.png"), Inches(M),
+                         Inches(2.44), width=Inches(W - 2 * M))
+    rule(s, M, 5.92, W - 2 * M)
+    textbox(s, M, 6.08, 5.3, 1.2,
+            "Отже річ не в тому, що умови однакові. На EC90 лунка впізнається без "
+            "жодної помилки. Але центроїд, порахований на інших дозах, стає "
+            "непридатним: профіль повертається зі зміною дози сильніше, ніж "
+            "відрізняються умови між собою.",
             11.5, BODY_FONT, INK, line=1.38)
+    textbox(s, 6.55, 6.08, 5.95, 1.3,
+            "Межі. Група це одночасно сполука й рядок планшета, тому ліві числа "
+            "описують роздільність лунок, а не специфічність сполуки: перестановка "
+            "міток руйнує просторову структуру, якої в даних не прибрати. Праворуч "
+            "критичне значення 7 з 12 взято з точного нуля, а не з біному.",
+            11.5, BODY_FONT, GREY, line=1.34)
 
-    # 5. бонус
+    # ---------------------------------------------------------------- 5
     s = prs.slides.add_slide(blank)
     background(s, PAPER)
     header(s, "Бонус, сполука X",
-           "Найбільше схоже на інгібітор гістондеацетилаз,\n"
-           "але два класи лишаються живими", 5)
+           "Два класи виключаються даними, один не вимірюється,\n"
+           "а два розвести цим набором неможливо", 5)
     s.shapes.add_picture(str(SLIDE_FIGS / "compound_x.png"), Inches(M),
-                         Inches(2.56), height=Inches(3.9))
+                         Inches(2.52), height=Inches(3.6))
     x = 7.25
-    textbox(s, x, 2.6, 5.25, 0.3, "ЧОМУ НЕ ІНШІ КЛАСИ", 10, BODY_FONT, ACCENT,
+    textbox(s, x, 2.56, 5.3, 0.3, "ФЕНОТИП НА EC80", 10, BODY_FONT, ACCENT,
             bold=True)
-    textbox(s, x, 3.0, 5.3, 2.3,
-            "Антимітотики дали б округлення й меншу площу проєкції, а вона "
-            "зросла в 12.7 сигми.\n"
-            "Гальмування mTOR зменшило б клітину й ядерцеву активність, "
-            "спостерігається протилежне.",
-            12.5, BODY_FONT, INK, space=9, line=1.42)
-    textbox(s, x, 4.72, 5.25, 0.3, "ЧОГО ВИКЛЮЧИТИ НЕ МОЖНА", 10, BODY_FONT,
+    textbox(s, x, 2.96, 5.3, 1.2,
+            "Велика сплощена клітина (116 %) з великим розрідженим ядром "
+            "(площа 108 %, щільність ДНК 92 %), більше ядерцевих і мембранних "
+            "структур, проліферація майже збережена (86 %).",
+            12, BODY_FONT, INK, line=1.40)
+    textbox(s, x, 4.22, 5.3, 0.3, "ЩО ВИКЛЮЧАЄТЬСЯ", 10, BODY_FONT, ACCENT,
+            bold=True)
+    textbox(s, x, 4.62, 5.3, 1.1,
+            "A, антимітотики: дали б конденсовані ядра й загибель.\n"
+            "E, синтез білка: зменшив би клітину й ядерцеву активність.",
+            12, BODY_FONT, INK, space=7, line=1.40)
+    textbox(s, x, 5.76, 5.3, 0.3, "ЧОГО ВСТАНОВИТИ НЕ МОЖНА", 10, BODY_FONT,
             WARM, bold=True)
-    textbox(s, x, 5.12, 5.3, 1.9,
-            "Сенесценція після пошкодження ДНК пояснює геть усі ці "
-            "спостереження не гірше.\n"
-            "Багатоядерність не вимірюється взагалі: лічильники ядер і клітин "
-            "у наборі збігаються до одиниці, тому Aurora та PLK лишаються "
-            "можливими.",
-            12.5, BODY_FONT, INK, space=9, line=1.42)
-    rule(s, M, 6.72, W - 2 * M)
-    textbox(s, M, 6.88, 11.6, 0.4,
-            "Розвели б класи: ацетилювання гістонів, γH2AX, кількість ядер на "
-            "клітину, розподіл вмісту ДНК. Жодного з цих вимірювань у наборі немає.",
-            11.5, BODY_FONT, GREY, italic=True)
+    textbox(s, x, 6.16, 5.35, 1.1,
+            "D не вимірюється: лічильники ядер і клітин у наборі тотожні.\n"
+            "B і C не розводяться жодним спостереженням: немає ні текстури "
+            "хроматину, ні маркера пошкодження ДНК.",
+            12, BODY_FONT, INK, space=7, line=1.40)
+    rule(s, M, 6.46, 5.95)
+    textbox(s, M, 6.62, 5.95, 0.7,
+            "Якщо називати одну, то B. Єдиний аргумент це масштаб: зміна помірна, "
+            "а сенесценція зазвичай виражена значно сильніше. Аргумент слабкий.",
+            11, BODY_FONT, GREY, italic=True, line=1.36)
 
-    out = pathlib.Path("JINX_Enamine.pptx")
+    out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "JINX_Enamine.pptx")
     prs.save(out)
     print(f"збережено {out}, слайдів: {len(prs.slides.__iter__.__self__._sldIdLst)}")
 
@@ -370,6 +456,7 @@ def build():
 if __name__ == "__main__":
     fig_plate()
     fig_structures()
-    fig_null_and_power()
+    fig_pca()
+    fig_classification()
     fig_compound_x()
     build()
