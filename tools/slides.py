@@ -448,7 +448,7 @@ def build():
             "а сенесценція зазвичай виражена значно сильніше. Аргумент слабкий.",
             11, BODY_FONT, GREY, italic=True, line=1.36)
 
-    out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "JINX_Enamine.pptx")
+    out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "JINX.pptx")
     prs.save(out)
     print(f"збережено {out}, слайдів: {len(prs.slides.__iter__.__self__._sldIdLst)}")
 
