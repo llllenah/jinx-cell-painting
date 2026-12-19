@@ -168,10 +168,13 @@ def fig_pca():
                 fontsize=9.5, color=INK, loc="left", pad=8)
     a.tick_params(labelsize=8)
     for dose, m in mark.items():
-        a.scatter([], [], c="#555555", marker=m, s=34,
-                  label="DMSO 0.1%" if dose == "0.1%" else dose)
+        if dose == "0.1%":
+            continue
+        a.scatter([], [], c="#555555", marker=m, s=34, label=f"доза {dose}")
+    a.scatter([], [], c="#8A8A8A", marker="*", s=90, label="DMSO, контроль")
     a.legend(frameon=False, fontsize=7.5, loc="upper left", handletextpad=0.1,
              borderpad=0.1, labelspacing=0.3)
+
 
     for cond, g in pc.groupby("condition"):
         cmp_, dose = cond.rsplit(" ", 1)
@@ -183,7 +186,11 @@ def fig_pca():
     b.set_title(f"Та сама вісь, збоку: rho = {rho:+.2f} з кількістю клітин",
                 fontsize=9.5, color=INK, loc="left", pad=8)
     b.tick_params(labelsize=8)
-    fig.tight_layout(pad=0.4, w_pad=2.4)
+    fig.tight_layout(pad=0.4, w_pad=2.4, rect=(0, 0.055, 1, 1))
+    fig.text(0.5, 0.012,
+             "На обох панелях: колір це сполука, форма це доза, "
+             "бліді значки це окремі лунки, яскраві це медіана умови.",
+             ha="center", fontsize=8, color=GREY, style="italic")
     fig.savefig(SLIDE_FIGS / "pca.png", bbox_inches="tight")
     plt.close(fig)
 
@@ -227,7 +234,8 @@ def fig_classification():
                arrowprops=dict(arrowstyle="-", color=WARM, lw=0.9))
     n_ge = int(null.loc[at_or_above, "count"].sum())
     b.text(40, top * 0.52,
-           f"{n_ge} із {int(null['count'].sum())} перестановок\nвлучають не гірше",
+           f"синім: {n_ge} із {int(null['count'].sum())} перестановок\n"
+           f"влучають не гірше за нашу",
            fontsize=8.5, color=ACCENT, linespacing=1.5)
     b.axvline(58.3, color=GREY, lw=1.0, ls="--")
     b.text(59.5, top * 0.18, "поріг\n7 із 12", fontsize=8,
@@ -258,6 +266,8 @@ def fig_compound_x():
     ax.axvline(0, color=INK, lw=0.9)
     for v in (-2, 2):
         ax.axvline(v, color=HAIR, lw=0.9, ls="--")
+    ax.text(2.25, len(s) - 0.35, "пунктир: |z| = 2", fontsize=7.5, color=GREY,
+            style="italic", va="center")
     ax.set_xlabel("z проти 11 контрольних лунок, доза EC80", fontsize=8.5)
     ax.set_xlim(-7, 16)
     ax.tick_params(labelsize=8)
