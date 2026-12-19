@@ -1,0 +1,61 @@
+condition,feature,z,direction,object,channel,kind,F_cond_vs_repl
+Piperine EC20,Nuclei Area wv1,-12.39,вниз,Nuclei,ДНК (wv1),форма,64.2
+Piperine EC20,Cells Light Flux wv4,-5.58,вниз,Cells,"мембрана, Гольджі, актин (wv4)",інтенсивність,21.5
+Piperine EC20,Nuclei Grey Level Non uniformity wv1,-4.25,вниз,Nuclei,ДНК (wv1),інтенсивність,152.7
+Piperine EC20,Cells Diameter wv3,-4.25,вниз,Cells,"РНК, ядерця (wv3)",форма,6.1
+Piperine EC20,Nuclei Light Flux wv3,-3.83,вниз,Nuclei,"РНК, ядерця (wv3)",інтенсивність,18.6
+Piperine EC50,Nuclei Area wv1,-32.13,вниз,Nuclei,ДНК (wv1),форма,64.2
+Piperine EC50,Cells Cell/Bckg Intensity wv3,24.25,вгору,Cells,"РНК, ядерця (wv3)",інтенсивність,59.6
+Piperine EC50,Cells Cell/Bckg Intensity wv4,23.16,вгору,Cells,"мембрана, Гольджі, актин (wv4)",інтенсивність,34.1
+Piperine EC50,Nuclei Grey Level Non uniformity wv1,-19.63,вниз,Nuclei,ДНК (wv1),інтенсивність,152.7
+Piperine EC50,Cells Total Intensity-Bckg (Cyto) wv5,13.31,вгору,Cells,мітохондрії (wv5),інтенсивність,21.0
+Piperine EC90,Cells Cell/Bckg Intensity wv4,72.72,вгору,Cells,"мембрана, Гольджі, актин (wv4)",інтенсивність,34.1
+Piperine EC90,Nuclei Area wv1,-53.44,вниз,Nuclei,ДНК (wv1),форма,64.2
+Piperine EC90,Cells Cell/Bckg Intensity wv3,47.21,вгору,Cells,"РНК, ядерця (wv3)",інтенсивність,59.6
+Piperine EC90,Nuclei Grey Level Non uniformity wv1,-36.29,вниз,Nuclei,ДНК (wv1),інтенсивність,152.7
+Piperine EC90,Cells Intensity (Cell) wv4,32.75,вгору,Cells,"мембрана, Гольджі, актин (wv4)",інтенсивність,58.5
+Cmpd 1 EC20,Cells Energy wv3,-3.77,вниз,Cells,"РНК, ядерця (wv3)",текстура,6.5
+Cmpd 1 EC20,Cells Entropy wv4,3.47,вгору,Cells,"мембрана, Гольджі, актин (wv4)",текстура,90.3
+Cmpd 1 EC20,Nuclei Energy wv1,3.41,вгору,Nuclei,ДНК (wv1),текстура,44.9
+Cmpd 1 EC20,Cells Energy wv4,-3.23,вниз,Cells,"мембрана, Гольджі, актин (wv4)",текстура,0.9
+Cmpd 1 EC20,Nuclei cg Y wv1,2.92,вгору,Nuclei,ДНК (wv1),інтенсивність,1.2
+Cmpd 1 EC50,Nuclei Area wv1,-27.54,вниз,Nuclei,ДНК (wv1),форма,64.2
+Cmpd 1 EC50,Cells Cell/Bckg Intensity wv3,22.72,вгору,Cells,"РНК, ядерця (wv3)",інтенсивність,59.6
+Cmpd 1 EC50,Cells Cell/Bckg Intensity wv4,21.98,вгору,Cells,"мембрана, Гольджі, актин (wv4)",інтенсивність,34.1
+Cmpd 1 EC50,Nuclei Grey Level Non uniformity wv1,-15.69,вниз,Nuclei,ДНК (wv1),інтенсивність,152.7
+Cmpd 1 EC50,Cells Entropy wv4,12.33,вгору,Cells,"мембрана, Гольджі, актин (wv4)",текстура,90.3
+Cmpd 1 EC90,Nuclei Area wv1,-65.67,вниз,Nuclei,ДНК (wv1),форма,64.2
+Cmpd 1 EC90,Cells Cell/Bckg Intensity wv3,53.02,вгору,Cells,"РНК, ядерця (wv3)",інтенсивність,59.6
+Cmpd 1 EC90,Nuclei Grey Level Non uniformity wv1,-37.35,вниз,Nuclei,ДНК (wv1),інтенсивність,152.7
+Cmpd 1 EC90,Cells Total Intensity-Bckg (Cyto) wv5,23.26,вгору,Cells,мітохондрії (wv5),інтенсивність,21.0
+Cmpd 1 EC90,Cells Intensity-Bckg(Cyto) wv2,23.14,вгору,Cells,ЕР (wv2),інтенсивність,32.5
+Cmpd 2 EC20,Cells Cell/Bckg Intensity wv3,29.86,вгору,Cells,"РНК, ядерця (wv3)",інтенсивність,59.6
+Cmpd 2 EC20,Cells Cell/Bckg Intensity wv4,23.96,вгору,Cells,"мембрана, Гольджі, актин (wv4)",інтенсивність,34.1
+Cmpd 2 EC20,Nuclei Area wv1,-21.69,вниз,Nuclei,ДНК (wv1),форма,64.2
+Cmpd 2 EC20,Nuclei Grey Level Non uniformity wv1,-19.39,вниз,Nuclei,ДНК (wv1),інтенсивність,152.7
+Cmpd 2 EC20,Cells Total Intensity-Bckg (Cyto) wv5,18.64,вгору,Cells,мітохондрії (wv5),інтенсивність,21.0
+Cmpd 2 EC50,Nuclei Area wv1,-53.92,вниз,Nuclei,ДНК (wv1),форма,64.2
+Cmpd 2 EC50,Cells Cell/Bckg Intensity wv3,31.28,вгору,Cells,"РНК, ядерця (wv3)",інтенсивність,59.6
+Cmpd 2 EC50,Nuclei Grey Level Non uniformity wv1,-28.21,вниз,Nuclei,ДНК (wv1),інтенсивність,152.7
+Cmpd 2 EC50,Cells Intensity-Bckg(Cyto) wv2,18.83,вгору,Cells,ЕР (wv2),інтенсивність,32.5
+Cmpd 2 EC50,Nuclei Energy wv1,16.1,вгору,Nuclei,ДНК (wv1),текстура,44.9
+Cmpd 2 EC90,Cells Cell/Bckg Intensity wv3,87.48,вгору,Cells,"РНК, ядерця (wv3)",інтенсивність,59.6
+Cmpd 2 EC90,Nuclei Area wv1,-62.61,вниз,Nuclei,ДНК (wv1),форма,64.2
+Cmpd 2 EC90,Nuclei Grey Level Non uniformity wv1,-57.22,вниз,Nuclei,ДНК (wv1),інтенсивність,152.7
+Cmpd 2 EC90,Nuclei Intensity/Global Bckg wv1,55.26,вгору,Nuclei,ДНК (wv1),інтенсивність,30.4
+Cmpd 2 EC90,Cells Cell/Bckg Intensity wv4,48.68,вгору,Cells,"мембрана, Гольджі, актин (wv4)",інтенсивність,34.1
+Cmpd 3 EC20,Nuclei Area wv1,-11.37,вниз,Nuclei,ДНК (wv1),форма,64.2
+Cmpd 3 EC20,Nuclei Grey Level Non uniformity wv1,-7.34,вниз,Nuclei,ДНК (wv1),інтенсивність,152.7
+Cmpd 3 EC20,Cells Cell/Bckg Intensity wv3,4.24,вгору,Cells,"РНК, ядерця (wv3)",інтенсивність,59.6
+Cmpd 3 EC20,Cells Light Flux wv4,-4.01,вниз,Cells,"мембрана, Гольджі, актин (wv4)",інтенсивність,21.5
+Cmpd 3 EC20,Cells Entropy wv4,3.87,вгору,Cells,"мембрана, Гольджі, актин (wv4)",текстура,90.3
+Cmpd 3 EC50,Cells Cell/Bckg Intensity wv3,53.16,вгору,Cells,"РНК, ядерця (wv3)",інтенсивність,59.6
+Cmpd 3 EC50,Cells Cell/Bckg Intensity wv4,46.06,вгору,Cells,"мембрана, Гольджі, актин (wv4)",інтенсивність,34.1
+Cmpd 3 EC50,Nuclei Area wv1,-43.64,вниз,Nuclei,ДНК (wv1),форма,64.2
+Cmpd 3 EC50,Cells Total Intensity-Bckg (Cyto) wv5,41.06,вгору,Cells,мітохондрії (wv5),інтенсивність,21.0
+Cmpd 3 EC50,Nuclei Grey Level Non uniformity wv1,-32.41,вниз,Nuclei,ДНК (wv1),інтенсивність,152.7
+Cmpd 3 EC90,Cells Cell/Bckg Intensity wv3,29.67,вгору,Cells,"РНК, ядерця (wv3)",інтенсивність,59.6
+Cmpd 3 EC90,Cells Cell/Bckg Intensity wv4,26.43,вгору,Cells,"мембрана, Гольджі, актин (wv4)",інтенсивність,34.1
+Cmpd 3 EC90,Cells Total Intensity-Bckg (Cyto) wv5,23.29,вгору,Cells,мітохондрії (wv5),інтенсивність,21.0
+Cmpd 3 EC90,Organelles Total Intensity wv4,15.77,вгору,Organelles,"мембрана, Гольджі, актин (wv4)",інтенсивність,55.2
+Cmpd 3 EC90,Cells Entropy wv4,14.76,вгору,Cells,"мембрана, Гольджі, актин (wv4)",текстура,90.3

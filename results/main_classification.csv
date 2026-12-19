@@ -1,0 +1,2 @@
+condition_level_accuracy,n_permutations,perm_mean,perm_p95,exact_p_value,well_level_accuracy
+0.16666666666666666,576,0.25,0.5,0.8107638888888888,0.3125

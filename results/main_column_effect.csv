@@ -1,0 +1,109 @@
+feature,spearman_rho_vs_column
+Nuclei Nuclei Count wv1,0.13294354010537218
+Nuclei Area wv1,-0.3782014502997657
+Nuclei Form Factor wv1,0.1088761750862962
+Nuclei Elongation wv1,-0.013752780010900571
+Nuclei Gyration Radius wv1,-0.26817921021256114
+Nuclei Displacement wv1,0.12606715009992192
+Nuclei Intensity wv1,0.1627412301289901
+Nuclei Total Intensity wv1,-0.03552801502815981
+Nuclei Intensity CV wv1,0.14096599511173086
+Nuclei Light Flux wv1,-0.168471555133532
+Nuclei Global Bckg Intensity wv1,-0.13179747510446382
+Nuclei Total Intensity-Bckg wv1,0.10543798008357105
+Nuclei Intensity/Global Bckg wv1,-0.028651625022709522
+Nuclei Max Intensity wv1,0.25213430019984384
+Nuclei cg X wv1,-0.04469653503542686
+Nuclei cg Y wv1,-0.11116830508811296
+Nuclei Major Axis Angle wv1,0.2704713402143779
+Nuclei Skewness wv1,-0.08251668006540343
+Nuclei Kurtosis wv1,-0.07678635506086154
+Nuclei Energy wv1,0.1386738651099141
+Nuclei Grey Level Non uniformity wv1,-0.2532803652007522
+Nuclei Low Grey Level Run Emphasis wv1,-0.055011120043602285
+Nuclei Run Length Non uniformity wv1,0.06647177005268609
+Nuclei Intensity wv2,-0.08939307007085372
+Nuclei Total Intensity wv2,-0.17420188013807392
+Nuclei Intensity CV wv2,-0.17420188013807392
+Nuclei Light Flux wv2,-0.027505560021801143
+Nuclei Skewness wv2,-0.12377502009810515
+Nuclei Kurtosis wv2,-0.17076368513534876
+Nuclei Energy wv2,0.03552801502815981
+Nuclei Entropy wv2,-0.31172968024707964
+Nuclei Low Grey Level Run Emphasis wv2,0.09053913507176209
+Nuclei Total Intensity wv3,-0.3151678752498048
+Nuclei Intensity CV wv3,-0.34611163027433106
+Nuclei Light Flux wv3,-0.09168520007267048
+Nuclei Max Intensity wv3,0.06876390005450285
+Nuclei Skewness wv3,-0.01146065000908381
+Nuclei Kurtosis wv3,-0.008022455006358667
+Nuclei Energy wv3,0.37590932029794893
+Nuclei Low Grey Level Run Emphasis wv3,0.32089820025434673
+Nuclei Max Intensity wv5,-0.10202156268962598
+Nuclei Skewness wv5,-0.3873699703070328
+Nuclei Kurtosis wv5,-0.37132506029431545
+Nuclei Energy wv5,0.21889841517350078
+Nuclei Entropy wv5,-0.342673435271606
+Nuclei Run Length Non uniformity wv5,-0.34840376027614783
+Cells Area wv3,-0.15242664512081466
+Cells Form Factor wv3,-0.04928079503906039
+Cells Elongation wv3,0.019483105015442478
+Cells Compactness wv3,0.22921300018167617
+Cells Chord Ratio wv3,-0.10085372007993752
+Cells Nuc/Cell Area wv3,-0.019483105015442478
+Cells Diameter wv3,-0.014898845011808954
+Cells Intensity (Cell) wv3,-0.38393177530430767
+Cells Total Intensity (Cell) wv3,-0.3587183452843233
+Cells Intensity Spreading wv3,-0.06876390005450285
+Cells Bckg Intensity wv3,-0.3312127852625221
+Cells Global Bckg Intensity wv3,-0.07564029005995315
+Cells Cell/Bckg Intensity wv3,0.08022455006358668
+Cells Cyto Intensity/Global Bckg wv3,-0.027505560021801143
+Cells Max Intensity wv3,0.07796071282729149
+Cells Major Axis Angle wv3,-0.060741445048144195
+Cells Skewness wv3,-0.2005613751589667
+Cells Kurtosis wv3,-0.17190975013625714
+Cells Energy wv3,0.31058361524617123
+Cells Low Grey Level Run Emphasis wv3,0.4928079503906039
+Cells Run Length Non uniformity wv3,-0.28078592522255336
+Cells Intensity (Cell) wv2,-0.15471877512263146
+Cells Intensity (Cyto) wv2,-0.23035906518258456
+Cells Total Intensity (Cell) wv2,-0.22692087017985943
+Cells Bckg Intensity wv2,-0.2120220251680505
+Cells Nuc/Cyto Intensity wv2,0.13523567010718895
+Cells Intensity-Bckg(Cyto) wv2,0.05844931504632744
+Cells Skewness wv2,-0.3908081653097579
+Cells Kurtosis wv2,-0.14211206011263924
+Cells Entropy wv2,-0.24640397519530194
+Cells Low Grey Level Run Emphasis wv2,0.2853701852261869
+Cells Run Length Non uniformity wv2,-0.26588708021074436
+Cells Intensity (Cell) wv4,-0.385077840305216
+Cells Intensity CV (Cell) wv4,-0.037820145029976576
+Cells Light Flux wv4,-0.096269460076304
+Cells Global Bckg Intensity wv4,-0.2739095352171031
+Cells Cell/Bckg Intensity wv4,0.04698866503724362
+Cells Cyto Intensity/Global Bckg wv4,-0.15013451511899792
+Cells Max Intensity wv4,-0.3570373524962995
+Cells Skewness wv4,-0.019483105015442478
+Cells Kurtosis wv4,0.07449422505904478
+Cells Energy wv4,0.4217519203342842
+Cells Entropy wv4,-0.5673021754496487
+Cells Grey Level Non uniformity wv4,0.06990996505541125
+Cells Low Grey Level Run Emphasis wv4,0.5363584204251223
+Cells Intensity (Cyto) wv5,-0.3587183452843233
+Cells Total Intensity-Bckg (Cyto) wv5,-0.060741445048144195
+Cells Max Intensity wv5,0.031528229452213466
+Cells Skewness wv5,-0.41716766033065067
+Cells Entropy wv5,-0.3415273702706975
+Cells Low Grey Level Run Emphasis wv5,0.35413408528068974
+Organelles Org per Cell wv4,0.009168520007267048
+Organelles Area wv4,-0.14096599511173086
+Organelles Total Area wv4,-0.23723545518803488
+Organelles Form Factor wv4,0.22692087017985943
+Organelles Elongation wv4,-0.3243363952570718
+Organelles Compactness wv4,-0.034381950027251425
+Organelles Chord Ratio wv4,-0.09283126507357886
+Organelles Total Intensity wv4,-0.5031225353987793
+Organelles Intensity CV wv4,-0.10429191508266267
+Organelles Organelle/Cyto Intensity wv4,0.08251668006540343
+Organelles Spacing wv4,0.01260671500999219
