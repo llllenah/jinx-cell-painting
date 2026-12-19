@@ -567,6 +567,8 @@ print(f"\nдопоміжно, на рівні лунок: {acc_well:.3f} ({int(a
 cm = pd.crosstab(pd.Series(truth, name="справжня"), pd.Series(pred, name="прогноз"))
 print(cm.to_string())
 cm.to_csv(RESULTS / "main_confusion_lodo.csv", encoding="utf-8")
+pd.Series(perm_acc).value_counts().sort_index().rename("count").rename_axis(
+    "accuracy").to_csv(RESULTS / "main_permutation_null.csv", encoding="utf-8")
 pd.DataFrame({"condition_level_accuracy": [obs], "n_permutations": [len(all_perm)],
               "perm_mean": [perm_acc.mean()], "perm_p95": [np.percentile(perm_acc, 95)],
               "exact_p_value": [p_val], "well_level_accuracy": [acc_well]}).to_csv(
