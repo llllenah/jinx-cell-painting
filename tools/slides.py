@@ -58,8 +58,8 @@ def fig_plate():
             "H": ("Cmpd 1", "EC20"), "I": ("Cmpd 2", "EC90"), "J": ("Cmpd 2", "EC50"),
             "O": ("Cmpd 2", "EC20"), "L": ("Cmpd 3", "EC90"), "M": ("Cmpd 3", "EC50"),
             "N": ("Cmpd 3", "EC20")}
-    shade = {"DMSO": "#FFFFFF", "Piperine": "#DCE6EC", "Cmpd 1": "#C6D6E0",
-             "Cmpd 2": "#AEC5D3", "Cmpd 3": "#95B3C6"}
+    shade = {"DMSO": "#FFFFFF", "Piperine": "#CBDDEC", "Cmpd 1": "#F0CFC8",
+             "Cmpd 2": "#C9E0D2", "Cmpd 3": "#D8CEE8"}
 
     fig, ax = plt.subplots(figsize=(5.6, 4.6))
     for y, r in enumerate(rows):
@@ -203,7 +203,7 @@ def fig_classification():
     a.set_ylabel("точність, %", fontsize=8.5)
     a.set_ylim(0, 118)
     a.tick_params(labelsize=8)
-    a.set_title("Усередині однієї дози: 16 лунок, 4 групи, LOO (описово)",
+    a.set_title("Усередині однієї дози: 16 лунок, 4 групи",
                 fontsize=9.5, color=INK, loc="left", pad=8)
 
     at_or_above = null["accuracy"] >= obs - 1e-9
@@ -220,7 +220,7 @@ def fig_classification():
            f"{n_ge} із {int(null['count'].sum())} перестановок\nвлучають не гірше",
            fontsize=8.5, color=ACCENT, linespacing=1.5)
     b.axvline(58.3, color=GREY, lw=1.0, ls="--")
-    b.text(59.5, top * 0.18, "поріг значущості\n7 із 12", fontsize=8,
+    b.text(59.5, top * 0.18, "поріг\n7 із 12", fontsize=8,
            color=GREY, linespacing=1.5)
     b.set_xlabel("точність, %", fontsize=8.5)
     b.set_ylabel("перестановок", fontsize=8.5)
@@ -424,7 +424,7 @@ def build():
            "Два класи виключаються, один не вимірюється,\n"
            "два розвести цим набором неможливо", 5)
     s.shapes.add_picture(str(SLIDE_FIGS / "compound_x.png"), Inches(M),
-                         Inches(2.52), height=Inches(3.6))
+                         Inches(2.46), height=Inches(3.95))
     x = 7.25
     textbox(s, x, 2.56, 5.3, 0.3, "ФЕНОТИП НА EC80", 10.5, BODY_FONT, ACCENT,
             bold=True)
@@ -446,8 +446,8 @@ def build():
             "D: лічильники ядер і клітин у наборі тотожні\n"
             "B і C: немає ні текстури хроматину, ні маркера ДНК",
             13, BODY_FONT, INK, line=1.44)
-    rule(s, M, 6.44, 5.95)
-    textbox(s, M, 6.62, 5.95, 0.6,
+    rule(s, M, 6.62, 5.95)
+    textbox(s, M, 6.78, 5.95, 0.6,
             "Якщо називати одну, то B. Аргумент один і слабкий: зміна надто "
             "помірна для сенесценції.",
             11.5, BODY_FONT, GREY, italic=True, line=1.36)
