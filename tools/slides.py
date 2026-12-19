@@ -52,7 +52,8 @@ def rgb(h):
 
 def fig_plate():
     """Розкладка планшета: умова змінюється тільки вниз по рядках."""
-    rows = ["B", "C", "D", "E", "F", "G", "H", "I", "J", "L", "M", "N", "O"]
+    rows = ["B", "C", "D", "E", "F", "G", "H", "I", "J", None,
+            "L", "M", "N", "O"]
     cond = {"B": ("DMSO", ""), "C": ("Piperine", "EC90"), "D": ("Piperine", "EC50"),
             "E": ("Piperine", "EC20"), "F": ("Cmpd 1", "EC90"), "G": ("Cmpd 1", "EC50"),
             "H": ("Cmpd 1", "EC20"), "I": ("Cmpd 2", "EC90"), "J": ("Cmpd 2", "EC50"),
@@ -63,6 +64,14 @@ def fig_plate():
 
     fig, ax = plt.subplots(figsize=(5.6, 4.6))
     for y, r in enumerate(rows):
+        if r is None:  # рядка K у даних немає, показуємо пропуск явно
+            ax.add_patch(Rectangle((0, -y + 0.22), 3.92, 0.48, fill=False,
+                                   edgecolor=WARM, lw=0.7, ls=(0, (3, 3))))
+            ax.text(-0.35, -y + 0.46, "K", ha="right", va="center", fontsize=8,
+                    color=WARM)
+            ax.text(4.25, -y + 0.46, "у даних відсутній", ha="left", va="center",
+                    fontsize=8, color=WARM, style="italic")
+            continue
         c, d = cond[r]
         for x in range(4):
             ax.add_patch(Rectangle((x, -y), 0.92, 0.92, facecolor=shade[c],
@@ -79,12 +88,12 @@ def fig_plate():
                 fontsize=8, color=GREY)
     ax.text(1.85, 1.95, "колонки, 4 технічні репліки", ha="center",
             fontsize=8.5, color=GREY)
-    ax.annotate("", xy=(-0.95, -12.6), xytext=(-0.95, 0.6),
+    ax.annotate("", xy=(-0.95, -13.6), xytext=(-0.95, 0.6),
                 arrowprops=dict(arrowstyle="-|>", color=WARM, lw=1.4))
-    ax.text(-1.5, -6.0, "умова змінюється\nлише вниз", rotation=90,
+    ax.text(-1.5, -6.5, "умова змінюється\nлише вниз", rotation=90,
             ha="center", va="center", fontsize=8.5, color=WARM, linespacing=1.4)
     ax.set_xlim(-2.6, 8.4)
-    ax.set_ylim(-13.1, 2.4)
+    ax.set_ylim(-14.1, 2.4)
     ax.axis("off")
     fig.tight_layout(pad=0.2)
     fig.savefig(SLIDE_FIGS / "plate.png", bbox_inches="tight")
@@ -159,7 +168,8 @@ def fig_pca():
                 fontsize=9.5, color=INK, loc="left", pad=8)
     a.tick_params(labelsize=8)
     for dose, m in mark.items():
-        a.scatter([], [], c="#555555", marker=m, s=34, label=dose)
+        a.scatter([], [], c="#555555", marker=m, s=34,
+                  label="DMSO 0.1%" if dose == "0.1%" else dose)
     a.legend(frameon=False, fontsize=7.5, loc="upper left", handletextpad=0.1,
              borderpad=0.1, labelspacing=0.3)
 
@@ -225,7 +235,7 @@ def fig_classification():
     b.set_xlabel("точність, %", fontsize=8.5)
     b.set_ylabel("перестановок", fontsize=8.5)
     b.tick_params(labelsize=8)
-    b.set_title("Між дозами: навчання на двох, перевірка на третій",
+    b.set_title("Між дозами, косинус: навчання на двох, перевірка на третій",
                 fontsize=9.5, color=INK, loc="left", pad=8)
     fig.tight_layout(pad=0.4, w_pad=2.6)
     fig.savefig(SLIDE_FIGS / "classification.png", bbox_inches="tight")
@@ -318,7 +328,7 @@ def build():
     textbox(s, M, 0.46, 10, 0.3, "WARM-UP І ДИЗАЙН ПЛАНШЕТА", 11, BODY_FONT,
             ACCENT, bold=True)
     textbox(s, M, 0.82, 11.3, 1.3,
-            "Кожна умова займає цілий рядок планшета,\n"
+            "Кожна умова займає свій рядок планшета,\n"
             "тому ефект рядка й ефект сполуки нероздільні",
             25, HEAD_FONT, INK, line=1.16)
     rule(s, M, 2.20, W - 2 * M)
@@ -421,7 +431,7 @@ def build():
     # ---------------------------------------------------------------- 5
     s = prs.slides.add_slide(blank)
     background(s, PAPER)
-    header(s, "Бонус. Сполука X",
+    header(s, "Бонус. Сполука X, лінія MDA-MB-231",
            "Два класи виключаються, один не вимірюється,\n"
            "два розвести цим набором неможливо", 5)
     s.shapes.add_picture(str(SLIDE_FIGS / "compound_x.png"), Inches(M),
@@ -444,8 +454,9 @@ def build():
     textbox(s, x, 5.92, 5.3, 0.3, "НЕ ВСТАНОВЛЮЄТЬСЯ", 10.5, BODY_FONT, WARM,
             bold=True)
     textbox(s, x, 6.34, 5.35, 0.8,
-            "D: лічильники ядер і клітин у наборі тотожні\n"
-            "B і C: немає ні текстури хроматину, ні маркера ДНК",
+            "D, мітотичні кінази: лічильники ядер і клітин тотожні\n"
+            "B, HDAC, і C, пошкодження ДНК: немає ні текстури\n"
+            "хроматину, ні маркера пошкодження",
             13, BODY_FONT, INK, line=1.44)
     rule(s, M, 6.62, 5.95)
     textbox(s, M, 6.78, 5.95, 0.6,
