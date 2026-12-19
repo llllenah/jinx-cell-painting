@@ -92,8 +92,16 @@ def fig_plate():
                 arrowprops=dict(arrowstyle="-|>", color=WARM, lw=1.4))
     ax.text(-1.5, -6.5, "умова змінюється\nлише вниз", rotation=90,
             ha="center", va="center", fontsize=8.5, color=WARM, linespacing=1.4)
+    ax.text(-0.95, -15.0, "Ці кольори означають ту саму сполуку на всіх слайдах:",
+            ha="left", va="center", fontsize=8, color=GREY)
+    for k, cmp_ in enumerate(("Piperine", "Cmpd 1", "Cmpd 2", "Cmpd 3")):
+        x0 = -0.95 + k * 2.3
+        ax.add_patch(Rectangle((x0, -16.1), 0.55, 0.5, facecolor=shade[cmp_],
+                               edgecolor=HAIR, lw=0.6))
+        ax.text(x0 + 0.75, -15.85, cmp_, ha="left", va="center", fontsize=8,
+                color=INK)
     ax.set_xlim(-2.6, 8.4)
-    ax.set_ylim(-14.1, 2.4)
+    ax.set_ylim(-16.6, 2.4)
     ax.axis("off")
     fig.tight_layout(pad=0.2)
     fig.savefig(SLIDE_FIGS / "plate.png", bbox_inches="tight")
@@ -268,7 +276,7 @@ def fig_compound_x():
         ax.axvline(v, color=HAIR, lw=0.9, ls="--")
     ax.text(2.25, len(s) - 0.35, "пунктир: |z| = 2", fontsize=7.5, color=GREY,
             style="italic", va="center")
-    ax.set_xlabel("z проти 11 контрольних лунок, доза EC80", fontsize=8.5)
+    ax.set_xlabel("z-оцінка проти 11 контрольних лунок, доза EC80", fontsize=8.5)
     ax.set_xlim(-7, 16)
     ax.tick_params(labelsize=8)
     ax.spines["left"].set_visible(False)
@@ -350,12 +358,13 @@ def build():
     textbox(s, x, 2.92, 5.95, 1.5,
             "238 ознак, після трьох фільтрів лишилось 108\n"
             "Профіль умови це медіана z по чотирьох лунках\n"
+            "z це відхилення від контролю, поділене на його розкид\n"
             "8 умов із 12 відтворювані, усі 4 провали на EC20",
             13, BODY_FONT, INK, line=1.52)
-    rule(s, x, 4.62, 5.95)
-    textbox(s, x, 4.80, 5.9, 0.3, "ЩО З ЦЬОГО ВИПЛИВАЄ", 10.5, BODY_FONT,
+    rule(s, x, 4.86, 5.95)
+    textbox(s, x, 5.02, 5.9, 0.3, "ЩО З ЦЬОГО ВИПЛИВАЄ", 10.5, BODY_FONT,
             ACCENT, bold=True)
-    textbox(s, x, 5.22, 5.95, 1.8,
+    textbox(s, x, 5.42, 5.95, 1.8,
             "Контроль стоїть лише в рядку B, біля краю\n"
             "Чотири лунки умови сусідні, це технічні репліки\n"
             "Ефект колонки шукали трьома тестами, не знайшли\n"
