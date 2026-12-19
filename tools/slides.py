@@ -127,7 +127,7 @@ def fig_pca():
             "Cmpd 3": "#7A5BA6", "DMSO": "#8A8A8A"}
     mark = {"0.1%": "o", "EC20": "^", "EC50": "s", "EC90": "D"}
 
-    fig, (a, b) = plt.subplots(1, 2, figsize=(11.3, 3.05),
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11.3, 3.45),
                                gridspec_kw={"width_ratios": [1.12, 1]})
 
     for cond, g in pc.groupby("condition"):
@@ -147,6 +147,12 @@ def fig_pca():
     a.scatter(d0["PC1"], d0["PC2"], c="#8A8A8A", s=110, marker="*", zorder=5)
     a.annotate("DMSO", xy=(d0["PC1"], d0["PC2"]), fontsize=8, color="#666666",
                xytext=(6, -10), textcoords="offset points")
+    far = pc.loc[pc["PC2"].idxmax()]
+    a.set_ylim(-42, 74)
+    a.annotate(f"{far['condition']}, PC2 = {far['PC2']:.0f}\nодна лунка, поза шкалою",
+               xy=(far["PC1"], 70), xytext=(far["PC1"] + 16, 44), fontsize=7.5,
+               color="#666666", ha="left",
+               arrowprops=dict(arrowstyle="->", color="#999999", lw=0.8))
     a.set_xlabel(f"PC1, {e1:.0%}", fontsize=8.5)
     a.set_ylabel(f"PC2, {e2:.0%}", fontsize=8.5)
     a.set_title("Лінії сполучають три виміряні дози, це не неперервний шлях",
@@ -343,22 +349,20 @@ def build():
     header(s, "Основне завдання. Вибір представлення",
            "Головна вісь варіації це сила ефекту,\n"
            "а не ідентичність сполуки", 2)
-    s.shapes.add_picture(str(SLIDE_FIGS / "pca.png"), Inches(M), Inches(2.42),
+    s.shapes.add_picture(str(SLIDE_FIGS / "pca.png"), Inches(M), Inches(2.36),
                          width=Inches(W - 2 * M))
-    rule(s, M, 5.72, W - 2 * M)
-    textbox(s, M, 5.90, 5.3, 0.3, "ЩО ПОКАЗУЄ", 10.5, BODY_FONT, ACCENT,
+    rule(s, M, 6.00, W - 2 * M)
+    textbox(s, M, 6.16, 5.3, 0.3, "ЩО ПОКАЗУЄ", 10.5, BODY_FONT, ACCENT,
             bold=True)
-    textbox(s, M, 6.30, 5.3, 1.1,
-            "PC1 несе 57 % варіації, PC2 ще 12 %\n"
-            "Доза пояснює 62 % розкиду PC1, сполука 26 %\n"
+    textbox(s, M, 6.54, 5.3, 1.1,
+            "Доза пояснює 62 % розкиду вздовж PC1, сполука лише 26 %\n"
             "PC1 і сила ефекту RMS z: rho = +0.97",
             13, BODY_FONT, INK, line=1.46)
-    textbox(s, 6.55, 5.90, 5.95, 0.3, "ЧОГО НЕ ПОКАЗУЄ", 10.5, BODY_FONT,
+    textbox(s, 6.55, 6.16, 5.6, 0.3, "ЧОГО НЕ ПОКАЗУЄ", 10.5, BODY_FONT,
             WARM, bold=True)
-    textbox(s, 6.55, 6.30, 5.95, 1.1,
+    textbox(s, 6.55, 6.54, 5.6, 1.1,
             "31 % дисперсії лишається поза площиною\n"
-            "Слабкі за дисперсією ознаки, а саме вони могли б розрізняти сполуки\n"
-            "Знак зміни кожної окремої ознаки",
+            "Слабкі за дисперсією ознаки, а саме вони розрізняли б сполуки",
             13, BODY_FONT, INK, line=1.46)
 
     # ---------------------------------------------------------------- 3
