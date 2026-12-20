@@ -370,7 +370,9 @@ def build():
             "Ефект колонки шукали трьома тестами, не знайшли\n"
             "Ефект рядка перевірити неможливо в принципі",
             13, BODY_FONT, INK, line=1.52)
-    textbox(s, M, H - 0.62, 4, 0.3, "Команда JINX", 11, HEAD_FONT, GREY)
+    textbox(s, M, H - 0.62, 7, 0.3,
+            "Команда JINX. Код і результати: github.com/llllenah/jinx-cell-painting",
+            11, HEAD_FONT, GREY)
 
     # ---------------------------------------------------------------- 2
     s = prs.slides.add_slide(blank)
@@ -477,11 +479,14 @@ def build():
             "B, HDAC, і C, пошкодження ДНК: немає ні текстури\n"
             "хроматину, ні маркера пошкодження",
             13, BODY_FONT, INK, line=1.44)
-    rule(s, M, 6.62, 5.95)
-    textbox(s, M, 6.78, 5.95, 0.6,
-            "Якщо називати одну, то B. Аргумент один і слабкий: зміна надто "
-            "помірна для сенесценції.",
-            11.5, BODY_FONT, GREY, italic=True, line=1.36)
+    rule(s, M, 6.56, 5.95)
+    textbox(s, M, 6.70, 5.95, 0.32,
+            "Якщо називати одну, то B, але аргумент один і слабкий.",
+            11.5, BODY_FONT, GREY, italic=True)
+    textbox(s, M, 7.02, 7.2, 0.32,
+            "Код, ноутбуки для Colab і всі таблиці: "
+            "github.com/llllenah/jinx-cell-painting",
+            11, HEAD_FONT, GREY)
 
     out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "JINX.pptx")
     prs.save(out)
