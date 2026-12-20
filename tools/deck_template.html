@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JINX · Enamine · фенотипове профілювання</title>
+<style>
+:root{
+  --accent:#1F5673; --ink:#1A1A1A; --grey:#6B6B6B; --hair:#D8D4CE;
+  --paper:#FDFCFA; --dark:#13202B; --warm:#A8502A;
+  --p1:#1f77b4; --p2:#C1452B; --p3:#2E7D4F; --p4:#7A5BA6; --dmso:#8A8A8A;
+  --head:Georgia,'Times New Roman',serif;
+  --body:'Segoe UI',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--body)}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--head);font-weight:normal;margin:0}
+
+header{position:sticky;top:0;z-index:40;background:var(--dark);color:#EFEBE4;
+  padding:10px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header .brand{font-family:var(--head);font-size:20px;letter-spacing:.06em}
+header .sub{font-size:12px;color:#9FB0BC}
+header .spacer{flex:1}
+header a{color:#9FD0E8;font-size:12.5px;text-decoration:none;border-bottom:1px solid #35505f}
+
+.modes{display:flex;border:1px solid #35505f;border-radius:3px;overflow:hidden}
+.modes button{background:none;border:none;color:#9FB0BC;font:12.5px var(--body);
+  padding:5px 11px;cursor:pointer}
+.modes button.on{background:#9FD0E8;color:var(--dark)}
+
+nav{position:sticky;top:46px;z-index:30;background:var(--paper);
+  border-bottom:1px solid var(--hair);padding:0 22px;display:flex;gap:2px;overflow-x:auto}
+nav button{background:none;border:none;border-bottom:2px solid transparent;
+  font:13px var(--body);color:var(--grey);padding:10px 12px;cursor:pointer;white-space:nowrap}
+nav button:hover{color:var(--ink)}
+nav button.on{color:var(--accent);border-bottom-color:var(--accent)}
+
+main{max-width:1180px;margin:0 auto;padding:26px 22px 90px}
+section{display:none}
+section.on{display:block}
+.label{font-size:10.5px;letter-spacing:.14em;color:var(--accent);text-transform:uppercase;margin-bottom:7px}
+h2{font-size:27px;line-height:1.16;max-width:24em;margin-bottom:14px}
+hr{border:none;border-top:1px solid var(--hair);margin:16px 0}
+
+.plain{display:none;border-left:2px solid var(--accent);background:#F2F6F8;
+  padding:10px 14px;margin:12px 0;font-size:14px}
+body.explain .plain{display:block}
+.plain b{font-family:var(--head);font-weight:normal;color:var(--accent)}
+.bio{border-left:2px solid var(--warm);background:#FBF4F0;padding:10px 14px;
+  margin:12px 0;font-size:14px}
+.bio b{font-family:var(--head);font-weight:normal;color:var(--warm)}
+.hint{font-size:12.5px;color:var(--grey);font-style:italic;margin:8px 0}
+
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.cols3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+@media(max-width:900px){.cols,.cols3{grid-template-columns:1fr}}
+
+.card{border:1px solid var(--hair);background:#fff;padding:16px 18px}
+.card h3{font-size:17px;margin-bottom:6px}
+.card .meta{font-size:12px;color:var(--grey)}
+
+.term{border-bottom:1px dotted var(--accent);cursor:help;position:relative}
+#tip{position:fixed;z-index:90;max-width:330px;background:var(--dark);color:#EFEBE4;
+  padding:9px 12px;font-size:13px;line-height:1.45;border-radius:3px;display:none;
+  box-shadow:0 4px 18px rgba(0,0,0,.22)}
+#tip b{color:#9FD0E8;font-weight:normal;font-family:var(--head)}
+
+table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{text-align:left;padding:5px 9px;border-bottom:1px solid var(--hair)}
+th{font-size:11px;letter-spacing:.05em;color:var(--grey);text-transform:uppercase;font-weight:normal}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* планшет */
+.plate{display:grid;grid-template-columns:22px repeat(4,46px);gap:3px}
+.plate .rowlab{font:11px var(--body);color:var(--grey);display:flex;align-items:center}
+.well{height:34px;border-radius:2px;cursor:pointer;border:1px solid transparent;
+  display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff}
+.well.empty{background:repeating-linear-gradient(45deg,#fff,#fff 4px,var(--hair) 4px,var(--hair) 5px);
+  cursor:default;border:1px dashed var(--hair)}
+.well.sel{border-color:var(--ink);box-shadow:0 0 0 2px rgba(26,26,26,.18)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--grey);margin-top:12px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+
+svg{display:block;max-width:100%;height:auto}
+.dot{cursor:pointer}
+.dot:hover{stroke:var(--ink);stroke-width:1.5}
+
+.hm{border-collapse:collapse}
+.hm td{border:1px solid var(--paper);text-align:center;cursor:pointer;
+  font-variant-numeric:tabular-nums;font-size:12px;padding:6px 4px;min-width:62px}
+.hm td:hover{outline:2px solid var(--ink);outline-offset:-2px}
+.hm th{font-size:11px;color:var(--grey);padding:4px 6px;font-weight:normal;text-transform:none;letter-spacing:0}
+.hm th.rowh{text-align:left;white-space:nowrap}
+.hm tr.flash td{outline:2px solid var(--warm);outline-offset:-2px}
+
+.pills{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.pills button{border:1px solid var(--hair);background:#fff;font:13px var(--body);
+  padding:6px 14px;cursor:pointer;border-radius:2px}
+.pills button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+input[type=range]{width:100%;max-width:420px}
+.readout{font-family:var(--head);font-size:21px;margin:8px 0 2px}
+.verdict{font-size:14px}
+.verdict.no{color:var(--warm)}
+.verdict.yes{color:#2E7D4F}
+
+#q{width:100%;max-width:520px;padding:9px 12px;border:1px solid var(--hair);
+  font:14px var(--body);background:#fff}
+.fact{border-bottom:1px solid var(--hair);padding:9px 0}
+.fact .a{font-family:var(--head);font-size:16px}
+.fact .q{font-size:13px;color:var(--grey)}
+mark{background:#FBEFC8;padding:0 2px}
+.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--hair);
+  font-size:12px;color:var(--grey)}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="brand">JINX</span>
+  <span class="sub">Enamine · фенотипове профілювання Cell Painting</span>
+  <span class="spacer"></span>
+  <div class="modes">
+    <button id="m-bio" class="on">Коротко</button>
+    <button id="m-all">Пояснюй усе</button>
+  </div>
+  <a href="https://github.com/llllenah/jinx-cell-painting" target="_blank" rel="noopener">репозиторій</a>
+</header>
+
+<nav id="nav"></nav>
+<main id="main"></main>
+<div id="tip"></div>
+
+<script>
+const D = /*__DATA__*/;
+
+/* ---------- словник ---------- */
+const GLOSS = {
+  "DMSO":"Диметилсульфоксид, розчинник. Сполуки у воді не розчиняються, тому їх розводять у ньому. Контрольні лунки містять той самий DMSO у тій самій концентрації 0.1%, але без діючої речовини, інакше ми міряли б дію розчинника.",
+  "EC":"Рівень дози. EC90 означає концентрацію, за якої речовина дає приблизно 90% свого максимального ефекту. Концентрацій у мікромолях нам не дали, тільки ці мітки.",
+  "z":"Наскільки результат відхилився від контролю, у кроках власного розкиду контролю. z = 0 це як у контролі, z = 3 помітно, z = 50 означає зсув у 50 разів більший за звичайне коливання. Знак каже напрямок.",
+  "RMS z":"Одне число на всю умову: усі z підносимо до квадрата, усереднюємо, беремо корінь. Чим більше, тим сильніше речовина змінила клітину загалом. Знака не має.",
+  "лунка":"Одне заглиблення в пластині, де ростуть клітини. Адреса це рядок плюс стовпець, наприклад C3.",
+  "планшет":"Пластина розміром з долоню з рядами лунок. Рядки позначають буквами, стовпці цифрами.",
+  "репліка":"Повтор: та сама умова, налита в кілька лунок. У нас чотири лунки на умову.",
+  "умова":"Пара сполука плюс доза. Piperine EC90 це одна умова, Piperine EC50 інша.",
+  "PCA":"Метод зменшення розмірності. Замість сотні ознак шукаємо кілька нових осей, уздовж яких дані розкидані найсильніше.",
+  "PC1":"Перша головна компонента, найголовніша вісь. У нас несе 57% усього розкиду.",
+  "ознака":"Одне виміряне число про клітину: площа ядра, яскравість мітохондрій тощо. У вихідних даних їх 238.",
+  "канал":"Окремий колір зйомки. wv1 це ДНК, wv2 ендоплазматичний ретикулум, wv3 РНК і ядерця, wv4 мембрана з Гольджі й актином, wv5 мітохондрії.",
+  "перестановочний тест":"Перемішуємо мітки, ганяємо весь аналіз на фальшивих мітках і дивимось, якого результату можна досягти без справжньої інформації. Потім порівнюємо з тим, що вийшло насправді.",
+  "p-value":"Ймовірність отримати такий самий результат чистою випадковістю. p = 0.81 означає, що вісім разів із десяти така сама картинка вийшла б і без жодної закономірності.",
+  "конфаундинг":"Коли два чинники злиплись і їх не розчепити. У нас кожна сполука займає свій рядок планшета, тому ефект сполуки й ефект рядка це буквально одне й те саме число.",
+  "косинус":"Міра схожості напрямку двох профілів, від +1 (той самий напрямок) через 0 до −1. Не залежить від амплітуди.",
+  "сегментація":"Програма обводить контур кожної клітини й ядра на фото. Якщо помиляється, усі числа з'їжджають.",
+  "цитотоксичність":"Загибель клітин від речовини, на відміну від просто зміненого вигляду.",
+  "HDAC":"Гістондеацетилаза, фермент, що керує упаковкою ДНК. Її інгібітори розпушують хроматин.",
+  "сенесценція":"Незворотна зупинка поділу. Клітина лишається живою, стає великою і сплощеною.",
+  "4T1":"Мишача лінія раку молочної залози. На ній робили основне завдання.",
+  "MDA-MB-231":"Людська лінія тричі негативного раку молочної залози. На ній робили бонус.",
+  "leave-one-out":"Прибрали одну лунку, перерахували, повернули, прибрали наступну. Якщо висновок тримається без будь-якої з них, він не висить на одній лунці.",
+  "nearest centroid":"Найпростіший класифікатор. Для кожної сполуки рахуємо середній профіль, а новий профіль відносимо до тієї, чий середній ближчий."
+};
+const CMPC = {"Piperine":"var(--p1)","Cmpd 1":"var(--p2)","Cmpd 2":"var(--p3)","Cmpd 3":"var(--p4)","DMSO":"var(--dmso)"};
+const DOSEOP = {"EC20":0.45,"EC50":0.72,"EC90":1,"EC80":1,"0.1%":0.8};
+
+const T = (k,txt) => `<span class="term" data-t="${k}">${txt||k}</span>`;
+const esc = s => String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* ---------- каркас ---------- */
+const SECTIONS = [
+  ["overview","Два експерименти", renderOverview],
+  ["plate","Планшет і контроль", renderPlate],
+  ["map","Карта фенотипів", renderMap],
+  ["heat","Що змінюється в клітині", renderHeat],
+  ["test","Чи можна розрізнити", renderTest],
+  ["bonus","Сполука X", renderBonus],
+  ["facts","Пошук по цифрах", renderFacts],
+  ["gloss","Словник", renderGloss]
+];
+
+function boot(){
+  const nav = document.getElementById("nav"), main = document.getElementById("main");
+  SECTIONS.forEach(([id,title,fn],i)=>{
+    const b=document.createElement("button"); b.textContent=title; b.dataset.go=id;
+    if(i===0) b.className="on"; nav.appendChild(b);
+    const s=document.createElement("section"); s.id="s-"+id; if(i===0) s.className="on";
+    s.innerHTML=fn(); main.appendChild(s);
+  });
+  nav.addEventListener("click",e=>{
+    const id=e.target.dataset?.go; if(!id) return;
+    nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.go===id));
+    main.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="s-"+id));
+    window.scrollTo({top:0,behavior:"instant"});
+  });
+  document.getElementById("m-bio").onclick=()=>setMode(false);
+  document.getElementById("m-all").onclick=()=>setMode(true);
+  wireTips(); SECTIONS.forEach(([id,,,])=>wire(id));
+}
+function setMode(all){
+  document.body.classList.toggle("explain",all);
+  document.getElementById("m-all").classList.toggle("on",all);
+  document.getElementById("m-bio").classList.toggle("on",!all);
+}
+function wireTips(){
+  const tip=document.getElementById("tip");
+  document.addEventListener("mouseover",e=>{
+    const t=e.target.closest(".term"); if(!t) return;
+    const k=t.dataset.t; if(!GLOSS[k]) return;
+    tip.innerHTML="<b>"+esc(k)+"</b><br>"+esc(GLOSS[k]);
+    tip.style.display="block";
+    const r=t.getBoundingClientRect();
+    tip.style.left=Math.min(r.left,window.innerWidth-350)+"px";
+    tip.style.top=(r.bottom+8)+"px";
+  });
+  document.addEventListener("mouseout",e=>{
+    if(e.target.closest(".term")) tip.style.display="none";
+  });
+}
+function wire(id){ const f=WIRE[id]; if(f) f(document.getElementById("s-"+id)); }
+const WIRE={};
+
+/* ---------- 1. Два експерименти ---------- */
+function renderOverview(){
+  const ec = D.bonus.count.find(r=>r.dose==="EC80");
+  return `
+  <div class="label">з чого все складається</div>
+  <h2>Два незалежні набори даних, два різні питання, одна методика</h2>
+  <p class="hint">Клацніть по картці, щоб розгорнути дизайн експерименту.</p>
+  <div class="cols">
+    <div class="card" data-exp="main">
+      <h3>Основне завдання</h3>
+      <div class="meta">${T("4T1")} · 52 ${T("лунка","лунки")} · 238 ${T("ознака","ознак")}</div>
+      <hr>
+      <p>Чотири речовини по три дози. Питання: чи видно дозу, чи схожі речовини між собою,
+      і чи можна за самим виглядом клітини сказати, що це за речовина.</p>
+      <div class="exp-more" hidden>
+        <hr>
+        <table>
+          <tr><th>що на планшеті</th><td>13 рядків по 4 лунки: 12 ${T("умова","умов")} плюс ${T("DMSO")}</td></tr>
+          <tr><th>умова</th><td>сполука × доза: Piperine, Cmpd 1, Cmpd 2, Cmpd 3 на ${T("EC","EC20, EC50, EC90")}</td></tr>
+          <tr><th>контроль</th><td>рядок B, 4 лунки, DMSO 0.1 %</td></tr>
+          <tr><th>рядок K</th><td>у даних відсутній, нам його не давали</td></tr>
+          <tr><th>що порахували</th><td>${T("z")} проти контролю, ${T("PCA")}, ${T("nearest centroid","класифікатор")}, ${T("перестановочний тест")}</td></tr>
+        </table>
+        <div class="bio"><b>Для біолога.</b> Рядок це сполука, тому ефект сполуки й ефект рядка
+        нерозрізненні. Протоколу рандомізації в наборі немає. Ефект стовпця перевірено, не знайдено.</div>
+      </div>
+    </div>
+    <div class="card" data-exp="bonus">
+      <h3>Бонусне завдання</h3>
+      <div class="meta">${T("MDA-MB-231")} · 85 лунок, у роботі 20 · 19 ознак</div>
+      <hr>
+      <p>Одна невідома речовина, три дози. Питання: описати фенотип і назвати клас механізму
+      з п'яти запропонованих.</p>
+      <div class="exp-more" hidden>
+        <hr>
+        <table>
+          <tr><th>сполука X</th><td>9 лунок: рядки I, J, K × три стовпці, по стовпцю на дозу</td></tr>
+          <tr><th>контроль</th><td>11 лунок DMSO у тій самій робочій зоні</td></tr>
+          <tr><th>поза зоною</th><td>65 лунок, у карті позначені як «не частина набору». Як контроль непридатні, використані лише як зонд позиції</td></tr>
+          <tr><th>дублікати</th><td>лічильники ядер і клітин збігаються точно, лишилось 18 незалежних ознак</td></tr>
+          <tr><th>кількість клітин</th><td>${ec.pct_all11} % від контролю на дозі, названій EC80</td></tr>
+        </table>
+        <div class="bio"><b>Для біолога.</b> Рівні EC калібрували в окремому тесті життєздатності,
+        це інший endpoint, ніж кількість клітин у Cell Painting. Розрив між номінальними 80 %
+        і спостережуваними ${ec.observed_reduction_pct} % ми міряємо, але не пояснюємо.</div>
+      </div>
+    </div>
+  </div>
+  <div class="plain"><b>Що таке Cell Painting.</b> Клітини фарбують набором барвників,
+  кожен світиться своїм кольором і показує свою частину клітини: ДНК, мітохондрії, мембрану.
+  Потім усе фотографують і програма автоматично міряє сотні характеристик кожної клітини:
+  площу, яскравість, форму. Виходить не одне число на пробірку, а детальний портрет клітини.
+  Порівнюючи портрети, можна зрозуміти, що речовина з клітиною зробила, навіть не знаючи
+  наперед, як вона діє.</div>
+  <div class="plain"><b>Навіщо контроль.</b> Саме по собі число нічого не означає.
+  «Площа ядра 169» це не результат. Результат з'являється тоді, коли поруч є «а без речовини
+  було б 156, і звичайне коливання між лунками півтори одиниці». Аж тоді видно, що 13 одиниць
+  різниці це багато.</div>`;
+}
+WIRE.overview = root => {
+  root.querySelectorAll("[data-exp]").forEach(c=>{
+    c.style.cursor="pointer";
+    c.onclick = () => { const m=c.querySelector(".exp-more"); m.hidden=!m.hidden; };
+  });
+};
+
+/* ---------- 2. Планшет ---------- */
+function renderPlate(){
+  const cells = D.plate.map(w=>{
+    if(!w.compound) return `<div class="rowlab">${w.row}</div>`+
+      `<div class="well empty" title="рядок K у даних відсутній"></div>`.repeat(4);
+    const c=CMPC[w.compound], op=DOSEOP[w.dose];
+    return `<div class="rowlab">${w.row}</div>`+[2,3,4,5].map(col=>
+      `<div class="well" data-row="${w.row}" style="background:${c};opacity:${op}">${col}</div>`).join("");
+  }).join("");
+  return `
+  <div class="label">warm-up · перевірка якості</div>
+  <h2>Ефект сполуки й ефект рядка планшета це одне й те саме число</h2>
+  <div class="cols">
+    <div>
+      <div class="plate">
+        <div class="rowlab"></div><div class="well" style="background:none;color:var(--grey)">2</div>
+        <div class="well" style="background:none;color:var(--grey)">3</div>
+        <div class="well" style="background:none;color:var(--grey)">4</div>
+        <div class="well" style="background:none;color:var(--grey)">5</div>
+        ${cells}
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--p1)"></i>Piperine</span>
+        <span><i style="background:var(--p2)"></i>Cmpd 1</span>
+        <span><i style="background:var(--p3)"></i>Cmpd 2</span>
+        <span><i style="background:var(--p4)"></i>Cmpd 3</span>
+        <span><i style="background:var(--dmso)"></i>DMSO, контроль</span>
+        <span>бліде це низька доза, насичене висока</span>
+      </div>
+      <p class="hint">Клацніть будь-яку лунку: праворуч з'являться числа цієї умови.</p>
+    </div>
+    <div id="plate-info" class="card"><em style="color:var(--grey)">Оберіть лунку.</em></div>
+  </div>
+  <hr>
+  <div class="cols3">
+    <div class="card"><h3>238 → 108</h3><div class="meta">${T("ознака","ознак")} після фільтрів</div>
+      <p>Прибрали 5 нерухомих у контролі і 125 дублікатів із кореляцією вище 0.95.
+      Поріг нічого не вирішує: при 0.90 лишається 85 ознак, порядок умов той самий, ранг 1.000.</p></div>
+    <div class="card"><h3>8 із 12</h3><div class="meta">умов відтворюються</div>
+      <p>Усі чотири провали припали на найнижчу дозу. Там розкид між ${T("репліка","репліками")}
+      більший за сам ефект.</p></div>
+    <div class="card"><h3>p = 0.58</h3><div class="meta">ефект стовпця</div>
+      <p>Три тести: монотонний тренд 0.583, край проти центру 0.509, кореляція з номером стовпця
+      вище 0.5 лише в 3 ознаках зі 108.</p></div>
+  </div>
+  <div class="bio"><b>Для біолога.</b> Відтворюваність міряли середньою попарною кореляцією
+  профілів реплік. Для контролю наївна оцінка дала −0.326 при алгебраїчній межі −1/(n−1) = −1/3,
+  тобто вона вперлась у стелю й міряла саме віднімання середнього, а не біологію.
+  ${T("leave-one-out","З виключенням лунки")} вийшло −0.198.</div>
+  <div class="plain"><b>Чому це взагалі проблема.</b> У цьому планшеті кожна речовина налита
+  у свій власний рядок. Якщо рядок знизу планшета трохи тепліший або туди потрапило трохи
+  більше клітин, то різниця між речовинами і різниця між рядками будуть виглядати однаково.
+  Розділити їх неможливо не тому, що ми не вміємо, а тому, що в даних цієї інформації немає.
+  Виправити це міг би лише інший розклад планшета, де речовини розкидані випадково.</div>`;
+}
+WIRE.plate = root => {
+  const info=root.querySelector("#plate-info");
+  root.querySelectorAll(".well[data-row]").forEach(el=>{
+    el.onclick = () => {
+      root.querySelectorAll(".well").forEach(w=>w.classList.remove("sel"));
+      root.querySelectorAll(`.well[data-row="${el.dataset.row}"]`).forEach(w=>w.classList.add("sel"));
+      const w = D.plate.find(p=>p.row===el.dataset.row);
+      info.innerHTML = `<h3>${w.compound} ${w.dose}</h3>
+        <div class="meta">рядок ${w.row}, чотири лунки</div><hr>
+        <table>
+          <tr><th>клітин у лунці</th><td class="num">${w.cells}</td></tr>
+          <tr><th>від контролю</th><td class="num">${w.pct} %</td></tr>
+          <tr><th>сила ефекту, ${T("RMS z")}</th><td class="num">${w.rms}</td></tr>
+          <tr><th>відтворюваність</th><td class="num">${w.repro}</td></tr>
+          <tr><th>сигнал</th><td>${w.signal}</td></tr>
+        </table>
+        ${w.top.length?`<hr><div class="meta">найсильніші ознаки</div><table>`+
+          w.top.map(t=>`<tr><td>${esc(t.feature)}</td><td class="num">${t.z>0?"+":""}${t.z}</td></tr>`).join("")+
+          `</table>`:""}`;
+    };
+  });
+};
+
+/* ---------- 3. Карта фенотипів ---------- */
+function renderMap(){
+  const v=D.pca.var;
+  return `
+  <div class="label">основне завдання · представлення даних</div>
+  <h2>Головна вісь це сила впливу, а не його тип, і ми це перевірили</h2>
+  <div class="pills">
+    <button data-view="pc" class="on">PC1 проти PC2</button>
+    <button data-view="cells">PC1 проти кількості клітин</button>
+    <button data-view="traj">траєкторії доз</button>
+  </div>
+  <div class="cols">
+    <div><div id="pca-svg"></div>
+      <p class="hint">Наведіть або клацніть точку: це одна ${T("лунка")}.</p></div>
+    <div id="pca-info" class="card">
+      <h3>Що тут нарисовано</h3>
+      <p>Кожна точка це одна лунка, всі 52. Горизонтальна вісь несе
+      ${(v[0]*100).toFixed(0)} % усього розкиду, вертикальна ${(v[1]*100).toFixed(0)} %.
+      Колір це сполука, прозорість це доза.</p>
+      <hr>
+      <table>
+        <tr><th>${T("PC1")}</th><td class="num">${(v[0]*100).toFixed(1)} %</td></tr>
+        <tr><th>PC2</th><td class="num">${(v[1]*100).toFixed(1)} %</td></tr>
+        <tr><th>доза пояснює PC1</th><td class="num">62 %</td></tr>
+        <tr><th>сполука пояснює PC1</th><td class="num">26 %</td></tr>
+        <tr><th>PC1 vs клітини</th><td class="num">${D.pca.rho_cells}</td></tr>
+      </table>
+      <div class="bio"><b>Для біолога.</b> Вісь звірено з трьома величинами, порахованими
+      без PCA взагалі: кількість клітин −0.89, сумарна амплітуда +0.97, віддаль від контролю +0.99
+      (на рівні умов). Перевірка на циркулярність: викинули 11 count-залежних ознак і
+      перерахували розклад з нуля, нова вісь збігається зі старою, ранг 0.996.</div>
+    </div>
+  </div>
+  <div class="plain"><b>Що таке головна компонента.</b> Уявіть, що про кожну лунку ви знаєте
+  108 чисел. Намалювати 108 вимірів неможливо. Але числа не незалежні: якщо клітина взагалі
+  постраждала, одразу багато чисел їдуть разом. Метод знаходить напрямок, уздовж якого лунки
+  розходяться найсильніше, і робить його горизонтальною віссю. Виходить, що одна вісь
+  переказує більше половини всієї картини.</div>
+  <div class="plain"><b>Навіщо друга панель.</b> Коли вісь знайдена, ніхто не каже, що вона
+  означає. Щоб не вигадувати, ми порівняли її з найпростішою зрозумілою величиною:
+  скільки клітин лишилось у лунці. Зв'язок виявився дуже сильний і від'ємний. Значить рух
+  вправо по осі це «культурі погіршало», а не «тут якийсь особливий механізм».</div>`;
+}
+WIRE.map = root => {
+  const host=root.querySelector("#pca-svg"), info=root.querySelector("#pca-info");
+  let view="pc";
+  const W=560,H=420,P={l:52,r:14,t:14,b:44};
+  function draw(){
+    const pts=D.pca.wells.map(w=>({...w, X: view==="cells"?w.cells:w.x, Y: view==="cells"?w.x:w.y}));
+    const xs=pts.map(p=>p.X), ys=pts.map(p=>p.Y);
+    const x0=Math.min(...xs), x1=Math.max(...xs);
+    let y0=Math.min(...ys), y1=Math.max(...ys);
+    if(view==="pc"){ y0=-42; y1=74; }
+    const sx=v=>P.l+(v-x0)/(x1-x0)*(W-P.l-P.r);
+    const sy=v=>H-P.b-(v-y0)/(y1-y0)*(H-P.t-P.b);
+    let s=`<svg viewBox="0 0 ${W} ${H}" style="font:11px var(--body)">`;
+    s+=`<line x1="${P.l}" y1="${H-P.b}" x2="${W-P.r}" y2="${H-P.b}" stroke="#D8D4CE"/>`;
+    s+=`<line x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${H-P.b}" stroke="#D8D4CE"/>`;
+    for(let i=0;i<=4;i++){
+      const tv=x0+(x1-x0)*i/4, ty=y0+(y1-y0)*i/4;
+      s+=`<text x="${sx(tv)}" y="${H-P.b+15}" text-anchor="middle" fill="#6B6B6B">${tv.toFixed(0)}</text>`;
+      s+=`<text x="${P.l-7}" y="${sy(ty)+4}" text-anchor="end" fill="#6B6B6B">${ty.toFixed(0)}</text>`;
+    }
+    if(view==="traj"){
+      const cent={};
+      D.pca.wells.forEach(w=>{ if(w.cmp==="DMSO") return;
+        (cent[w.cmp]=cent[w.cmp]||{})[w.dose]=cent[w.cmp][w.dose]||[];
+        cent[w.cmp][w.dose].push(w); });
+      Object.entries(cent).forEach(([c,ds])=>{
+        const pp=["EC20","EC50","EC90"].map(d=>{
+          const a=ds[d]||[]; if(!a.length) return null;
+          const mx=a.reduce((s,w)=>s+w.x,0)/a.length, my=a.reduce((s,w)=>s+w.y,0)/a.length;
+          return [sx(mx),sy(my)];
+        }).filter(Boolean);
+        s+=`<polyline points="${pp.map(p=>p.join(",")).join(" ")}" fill="none"
+             stroke="${CMPC[c]}" stroke-width="2" opacity=".85"/>`;
+        pp.forEach((p,i)=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="${5+i}" fill="${CMPC[c]}"
+             stroke="#fff" stroke-width="1.2"/>`);
+        const last=pp[pp.length-1];
+        s+=`<text x="${last[0]+8}" y="${last[1]-6}" fill="${CMPC[c]}">${c}</text>`;
+      });
+    }
+    pts.forEach((p,i)=>{
+      s+=`<circle class="dot" data-i="${i}" cx="${sx(p.X)}" cy="${sy(p.Y)}" r="4.6"
+           fill="${CMPC[p.cmp]}" opacity="${view==="traj"?0.28:DOSEOP[p.dose]}"/>`;
+    });
+    const lab = view==="cells"
+      ? ["кількість клітин у лунці","PC1"]
+      : ["PC1, "+(D.pca.var[0]*100).toFixed(0)+" %","PC2, "+(D.pca.var[1]*100).toFixed(0)+" %"];
+    s+=`<text x="${(W+P.l)/2}" y="${H-6}" text-anchor="middle" fill="#1A1A1A">${lab[0]}</text>`;
+    s+=`<text x="12" y="${(H)/2}" text-anchor="middle" fill="#1A1A1A"
+         transform="rotate(-90 12 ${H/2})">${lab[1]}</text>`;
+    if(view==="pc"){
+      const far=D.pca.wells.reduce((a,b)=>b.y>a.y?b:a);
+      s+=`<text x="${sx(far.x)+10}" y="${sy(70)}" fill="#6B6B6B" font-size="10">
+           ${far.cond}, PC2 = ${far.y.toFixed(0)}, поза шкалою</text>`;
+    }
+    host.innerHTML=s+`</svg>`;
+    host.querySelectorAll(".dot").forEach(c=>{
+      const w=pts[+c.dataset.i];
+      const show=()=>{ info.innerHTML=`<h3>${w.cond}</h3>
+        <div class="meta">лунка ${w.well}</div><hr><table>
+        <tr><th>PC1</th><td class="num">${w.x}</td></tr>
+        <tr><th>PC2</th><td class="num">${w.y}</td></tr>
+        <tr><th>клітин</th><td class="num">${w.cells}</td></tr>
+        <tr><th>${T("RMS z")}</th><td class="num">${w.rms}</td></tr></table>
+        <p class="hint">Контроль стоїть на PC1 = −63. Що правіше, то сильніше змінена культура.</p>`; };
+      c.onmouseenter=show; c.onclick=show;
+    });
+  }
+  root.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{
+    view=b.dataset.view;
+    root.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("on",x===b));
+    draw();
+  });
+  draw();
+};
+
+/* ---------- 4. Теплова карта ---------- */
+function renderHeat(){
+  const h=D.heat, mx=Math.max(...h.values.flat());
+  const col=v=>{const t=v/mx;return `rgba(31,86,115,${0.10+0.85*t})`;};
+  let t=`<table class="hm"><tr><th></th>`+h.channels.map(c=>`<th>${esc(c)}</th>`).join("")+`</tr>`;
+  h.conds.forEach((c,i)=>{
+    t+=`<tr data-cond="${esc(c)}"><th class="rowh">${esc(c)}</th>`+
+      h.values[i].map((v,j)=>`<td data-i="${i}" data-j="${j}" style="background:${col(v)};color:${v>mx*0.55?"#fff":"#1A1A1A"}">${v.toFixed(0)}</td>`).join("")+`</tr>`;
+  });
+  t+=`</table>`;
+  return `
+  <div class="label">основне завдання · фенотип</div>
+  <h2>Доза керує силою відповіді, сполука керує її розподілом по каналах</h2>
+  <div class="pills">
+    <button data-hl="none" class="on">без підсвітки</button>
+    <button data-hl="cmpd3">інверсія Cmpd 3</button>
+    <button data-hl="wv4">різний візерунок Piperine і Cmpd 1</button>
+  </div>
+  <div class="cols">
+    <div>${t}
+      <p class="hint">Клацніть клітинку. Число це ${T("RMS z")}, тобто сила ефекту
+      всередині ${T("канал","каналу")}. Знака немає: карта каже наскільки, а не в який бік.</p></div>
+    <div id="heat-info" class="card">
+      <h3>Як читати</h3>
+      <p>Рядки це 12 ${T("умова","умов")}, стовпці п'ять ${T("канал","каналів")} фарбування.
+      Читати треба по рядках згори вниз у межах однієї сполуки: майже скрізь
+      EC20 &lt; EC50 &lt; EC90.</p>
+      <hr>
+      <p><b>31 ознака зі 108</b> має однаковий знак і |z| &gt; 3 в усіх чотирьох сполук одразу.
+      Площа ядра падає скрізь, z від −7 до −66.</p>
+      <div class="bio"><b>Для біолога.</b> RMS усереднює всі ознаки каналу, а їх різна кількість:
+      від 12 у мітохондріях до 29 у РНК і ядерцях. Тому стовпці між собою порівнюються обережно,
+      а рядки всередині одного стовпця чесно.</div>
+    </div>
+  </div>
+  <div class="plain"><b>Навіщо ця картинка.</b> Замість 108 чисел на кожну умову тут п'ять:
+  одне на кожну частину клітини. Видно одразу і те, що більша доза дає сильнішу зміну,
+  і те, що найсильніше страждає ядро, і головний виняток із правила.</div>`;
+}
+WIRE.heat = root => {
+  const info=root.querySelector("#heat-info"), h=D.heat;
+  root.querySelectorAll(".hm td").forEach(td=>{
+    td.onclick=()=>{
+      const i=+td.dataset.i, j=+td.dataset.j, v=h.values[i][j], cond=h.conds[i];
+      const colv=h.values.map(r=>r[j]);
+      const rank=colv.filter(x=>x>v).length+1;
+      info.innerHTML=`<h3>${esc(cond)}</h3>
+        <div class="meta">${esc(h.channels[j])}</div><hr>
+        <table>
+          <tr><th>сила ефекту</th><td class="num">${v.toFixed(1)}</td></tr>
+          <tr><th>місце в стовпці</th><td class="num">${rank} з 12</td></tr>
+          <tr><th>найсильніший канал умови</th><td>${esc(h.channels[h.values[i].indexOf(Math.max(...h.values[i]))])}</td></tr>
+        </table>
+        <p class="hint">Для порівняння: у контролі ця величина 0.2, тобто фактично нуль.</p>`;
+    };
+  });
+  root.querySelectorAll("[data-hl]").forEach(b=>b.onclick=()=>{
+    root.querySelectorAll("[data-hl]").forEach(x=>x.classList.toggle("on",x===b));
+    root.querySelectorAll(".hm tr").forEach(tr=>tr.classList.remove("flash"));
+    const info2=root.querySelector("#heat-info");
+    const pick=names=>names.forEach(n=>{
+      const tr=root.querySelector(`.hm tr[data-cond="${n}"]`); if(tr) tr.classList.add("flash"); });
+    if(b.dataset.hl==="cmpd3"){
+      pick(["Cmpd 3 EC50","Cmpd 3 EC90"]);
+      info2.innerHTML=`<h3>Єдиний виняток із дозової логіки</h3>
+      <p>На середній дозі рядок читається як 13, 11, 12, 12, 13. На високій як 6, 7, 7, 9, 8.
+      Падіння не в одному каналі, а в усіх п'яти одночасно.</p>
+      <p>Саме тому це не схоже на збій: збій в одному каналі був би артефактом, узгоджене
+      падіння у п'яти це властивість самого профілю.</p>
+      <div class="bio"><b>Для біолога.</b> Напрямок при цьому зберігається:
+      ${T("косинус")} між EC90 і EC50 становить +0.85, а проєкція високої дози на середню
+      дорівнює 0.52. Сумарна амплітуда падає на 39 %. Перед тим як казати «біологія»,
+      ми відкинули чотири технічні пояснення: усереднення, зіпсовану лунку, зміну напрямку
+      й збій нормалізації.</div>
+      <div class="plain"><b>Простими словами.</b> Більша доза дала меншу зміну, ніж середня.
+      Так буває, коли на високій концентрації частина клітин відкріплюється й не потрапляє
+      в зйомку, а лишаються стійкіші. Довести це наявними даними не можна, тому ми називаємо
+      це спостереженням, а не поясненням.</div>`;
+    } else if(b.dataset.hl==="wv4"){
+      pick(["Piperine EC90","Cmpd 1 EC90"]);
+      info2.innerHTML=`<h3>Різниця між сполуками в даних є, і її видно оком</h3>
+      <p>У каналі ДНК обидві близькі: 15 і 17. Але канал мембрани, Гольджі й актину
+      у Piperine найсильніший у рядку (19), а у Cmpd 1 один із найслабших (7).</p>
+      <p>Відношення цього каналу до ДНК 1.3 проти 0.4, різниця більш ніж утричі.</p>
+      <div class="bio"><b>Для біолога.</b> Це і є місток до наступного розділу:
+      візерунок розподілу по каналах несе інформацію про речовину, але сила ефекту
+      домінує над ним, і при чотирьох лунках на клас наш класифікатор цю різницю
+      не ловить. Межа його чутливості 58 %.</div>`;
+    } else {
+      info2.innerHTML=`<h3>Як читати</h3><p>Клацніть клітинку або оберіть підсвітку.</p>`;
+    }
+  });
+};
+
+/* ---------- 5. Перестановки ---------- */
+function renderTest(){
+  const p=D.perm;
+  return `
+  <div class="label">основне завдання · розрізнення</div>
+  <h2>Нульовий розподіл ми не змоделювали, а перебрали точно, усі 576 варіантів</h2>
+  <div class="cols">
+    <div><div id="perm-svg"></div>
+      <p class="hint">Потягніть повзунок: скільки умов мав би вгадати класифікатор, щоб це
+      вважалось результатом.</p>
+      <input type="range" id="perm-r" min="0" max="12" step="1" value="2">
+      <div class="readout" id="perm-out"></div>
+      <div class="verdict" id="perm-v"></div>
+    </div>
+    <div class="card">
+      <h3>Що тут порахували</h3>
+      <p>${T("nearest centroid","Класифікатор найближчого центроїда")}, перевірка з виключенням
+      цілого рівня дози, відбір ознак усередині кожного фолду.</p>
+      <hr>
+      <table>
+        <tr><th>наш результат</th><td class="num">${Math.round(p.ours*12)} з 12</td></tr>
+        <tr><th>${T("p-value")}</th><td class="num">${p.p}</td></tr>
+        <tr><th>перебрано варіантів</th><td class="num">${p.total}</td></tr>
+        <tr><th>на рівні наших і вище</th><td class="num">467</td></tr>
+        <tr><th>поріг значущості</th><td class="num">7 з 12 (58 %)</td></tr>
+        <tr><th>на рівні лунок</th><td class="num">${(p.well_level*100).toFixed(1)} %</td></tr>
+      </table>
+      <div class="bio"><b>Для біолога.</b> Перестановок міток усередині трьох рівнів дози
+      24³ = 13824, але глобальне перейменування класів точності не змінює, тому незалежних
+      варіантів 24² = 576. Біноміальне наближення дало б поріг 6 з 12 і збрехало б у наш бік.</div>
+      <hr>
+      <div class="meta">усередині однієї дози сполуки розрізняються</div>
+      <table><tr><th>доза</th><th class="num">влучань</th><th class="num">p</th></tr>
+      ${p.within.map(r=>`<tr><td>${r.dose}</td><td class="num">${Math.round(r.accuracy*16)} з 16</td>
+        <td class="num">${r.p_value===0?"&lt; 0.0005":r.p_value}</td></tr>`).join("")}</table>
+    </div>
+  </div>
+  <div class="plain"><b>Що таке нульовий розподіл.</b> Уявіть, що ви переплутали всі етикетки
+  й кажете, ніби перша речовина це третя. Проганяєте весь аналіз на цих фальшивих етикетках
+  і дивитесь, скільки разів випадково вгадалось. Повторюєте для всіх можливих плутанин.
+  Виходить картина того, чого можна досягти взагалі без інформації. Якщо справжній результат
+  у неї вписується, доказу немає.</div>
+  <div class="plain"><b>Чому це не поразка.</b> Той самий точний перебір дав нам межу
+  чутливості: за чотирьох лунок на речовину нічого слабшого за 58 % правильних відповідей
+  цей експеримент виявити не може в принципі. Отже ми не кажемо «речовини однакові».
+  Ми кажемо, чого саме цей експеримент не здатен побачити, і це корисніша відповідь.</div>`;
+}
+WIRE.test = root => {
+  const host=root.querySelector("#perm-svg"), p=D.perm;
+  const W=520,H=300,P={l:44,r:12,t:14,b:42};
+  function draw(k){
+    const mx=Math.max(...p.bins.map(b=>b.n));
+    const bw=(W-P.l-P.r)/9;
+    let s=`<svg viewBox="0 0 ${W} ${H}" style="font:11px var(--body)">`;
+    p.bins.forEach((b,i)=>{
+      const hh=(b.n/mx)*(H-P.t-P.b), x=P.l+i*bw;
+      const hit=Math.round(b.acc*12)>=k;
+      s+=`<rect x="${x+2}" y="${H-P.b-hh}" width="${bw-4}" height="${hh}"
+           fill="${hit?"#1F5673":"#D8D4CE"}" opacity="${hit?0.85:1}"/>`;
+      s+=`<text x="${x+bw/2}" y="${H-P.b-hh-4}" text-anchor="middle" fill="#6B6B6B">${b.n}</text>`;
+      s+=`<text x="${x+bw/2}" y="${H-P.b+14}" text-anchor="middle" fill="#6B6B6B">${Math.round(b.acc*12)}</text>`;
+    });
+    const ox=P.l+2*bw+bw/2;
+    s+=`<line x1="${ox}" y1="${P.t}" x2="${ox}" y2="${H-P.b}" stroke="#A8502A" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+    s+=`<text x="${ox+5}" y="${P.t+11}" fill="#A8502A">наш результат, 2 з 12</text>`;
+    s+=`<text x="${(W+P.l)/2}" y="${H-6}" text-anchor="middle" fill="#1A1A1A">скільки умов вгадано з 12</text>`;
+    s+=`<text x="12" y="${H/2}" text-anchor="middle" fill="#1A1A1A" transform="rotate(-90 12 ${H/2})">перестановок</text>`;
+    host.innerHTML=s+`</svg>`;
+  }
+  const r=root.querySelector("#perm-r"), out=root.querySelector("#perm-out"), v=root.querySelector("#perm-v");
+  function upd(){
+    const k=+r.value;
+    const n=p.bins.filter(b=>Math.round(b.acc*12)>=k).reduce((s,b)=>s+b.n,0);
+    const pv=n/p.total;
+    draw(k);
+    out.textContent=`${k} з 12 → p = ${pv.toFixed(3)}`;
+    v.className="verdict "+(pv<0.05?"yes":"no");
+    v.textContent = pv<0.05
+      ? `Випадковістю такий результат пояснити важко: ${n} перестановок із ${p.total}.`
+      : `Випадковістю пояснюється легко: ${n} перестановок із ${p.total} влучають не гірше.`;
+  }
+  r.oninput=upd; upd();
+};
+
+/* ---------- 6. Бонус ---------- */
+function renderBonus(){
+  const ev=D.bonus.evidence;
+  let t=`<table><tr><th>спостереження</th>`+
+    ev.classes.map(c=>`<th>${esc(c.split(" ")[0])}</th>`).join("")+`</tr>`;
+  ev.rows.forEach((r,i)=>{
+    t+=`<tr data-ev="${i}" style="cursor:pointer"><td>${esc(r["спостереження"])}</td>`+
+      "ABCDE".split("").map(c=>{
+        const v=String(r[c]||"");
+        const m=v.startsWith("суперечить")?"×":v.startsWith("узгоджується")?"✓":
+                v.startsWith("НЕ виключає")?"~":v.startsWith("КЛЮЧОВА")?"!":
+                v.startsWith("частково")?"~":"·";
+        const col=m==="×"?"var(--warm)":m==="✓"?"#2E7D4F":"var(--grey)";
+        return `<td class="num" style="color:${col};font-size:15px" title="${esc(v)}">${m}</td>`;
+      }).join("")+`</tr>`;
+  });
+  t+=`</table>`;
+  return `
+  <div class="label">бонусне завдання · механізм</div>
+  <h2>Велика сплощена клітина з великим розрідженим ядром за майже збереженої проліферації</h2>
+  <div class="pills">
+    <button data-dose="EC80" class="on">EC80</button>
+    <button data-dose="EC50">EC50</button>
+    <button data-dose="EC20">EC20</button>
+    <span style="width:14px"></span>
+    <button data-norm="z" class="on">проти контролю</button>
+    <button data-norm="own">проти власного розкиду</button>
+  </div>
+  <div class="cols">
+    <div><div id="bx-svg"></div>
+      <p class="hint">Стовпчик це одна ${T("ознака")}. Пунктир на ±2 це межа помітності.</p></div>
+    <div id="bx-info" class="card"></div>
+  </div>
+  <hr>
+  <h3 style="font-size:19px;margin-bottom:8px">Таблиця доказів за класами механізмів</h3>
+  <p class="hint">✓ узгоджується · × суперечить · ~ не виключає · ! прогалина · · неінформативно.
+  Клацніть рядок.</p>
+  ${t}
+  <div id="ev-info" class="card" style="margin-top:14px">
+    <h3>Висновок, який ми можемо захистити</h3>
+    <p><b>B, інгібітори ${T("HDAC")}</b> найімовірніший. <b>C, пошкодження ДНК із
+    ${T("сенесценція","сенесценцією")}</b> не виключений. <b>D, Aurora і PLK</b> не перевірений
+    узагалі. <b>A</b> і <b>E</b> суперечать даним.</p>
+    <div class="bio"><b>Чому не можна назвати один клас.</b> Щоб розділити B і C, бракує
+    текстурних ознак хроматину, маркера пошкодження ДНК і розподілу вмісту ДНК по окремих
+    клітинах. Жодного з цього в 19 ознаках немає. До того ж інгібування HDAC саме здатне
+    запускати сенесценцію, тому B і C можуть бути двома стадіями одного процесу.</div>
+    <div class="plain"><b>Чому D взагалі не перевіряється.</b> Цей клас відрізнила б
+    багатоядерність, тобто скільки ядер припадає на клітину. У наборі є лічильник ядер
+    і лічильник клітин, але вони збігаються точно до одиниці в кожній із 85 лунок.
+    Значить програма за побудовою приписує одне ядро одній клітині, і відношення завжди
+    дорівнює одиниці. Виміряти багатоядерність цими даними неможливо.</div>
+  </div>`;
+}
+WIRE.bonus = root => {
+  const host=root.querySelector("#bx-svg"), info=root.querySelector("#bx-info");
+  let dose="EC80", norm="z";
+  const CH={"wv1":"#1f77b4","wv3":"#2E7D4F","wv4":"#C1452B","wv5":"#7A5BA6"};
+  function draw(){
+    const rowsAll=D.bonus.profile[dose].slice();
+    const key = norm==="own" ? "own" : "z";
+    rowsAll.sort((a,b)=>Math.abs(a[key])-Math.abs(b[key]));
+    const mx=Math.max(4,...rowsAll.map(r=>Math.abs(r[key])));
+    const W=560,bh=20,P={l:230,r:18,t:10,b:30},H=P.t+P.b+rowsAll.length*bh;
+    const zx=P.l+(W-P.l-P.r)*0.5, sc=(W-P.l-P.r)*0.5/mx;
+    let s=`<svg viewBox="0 0 ${W} ${H}" style="font:10.5px var(--body)">`;
+    [-2,2].forEach(v=>s+=`<line x1="${zx+v*sc}" y1="${P.t}" x2="${zx+v*sc}" y2="${H-P.b}"
+       stroke="#D8D4CE" stroke-dasharray="3 3"/>`);
+    s+=`<line x1="${zx}" y1="${P.t}" x2="${zx}" y2="${H-P.b}" stroke="#1A1A1A" stroke-width=".8"/>`;
+    rowsAll.forEach((r,i)=>{
+      const y=P.t+i*bh, v=r[key], w=Math.abs(v)*sc;
+      s+=`<rect class="dot" data-f="${esc(r.f)}" x="${v<0?zx-w:zx}" y="${y+3}" width="${w}"
+           height="${bh-7}" fill="${CH[r.ch]||"#6B6B6B"}" opacity=".88"/>`;
+      s+=`<text x="${P.l-6}" y="${y+bh/2+3}" text-anchor="end" fill="#1A1A1A">${esc(r.f.replace(" wv"," · wv"))}</text>`;
+      if(Math.abs(v)>2) s+=`<text x="${v<0?zx-w-5:zx+w+5}" y="${y+bh/2+3}"
+           text-anchor="${v<0?"end":"start"}" fill="#6B6B6B">${v>0?"+":""}${v.toFixed(1)}</text>`;
+    });
+    s+=`<text x="${zx}" y="${H-8}" text-anchor="middle" fill="#1A1A1A">${
+      norm==="own"?"зсув, поділений на розкид трьох реплік X":"z проти DMSO"}</text>`;
+    host.innerHTML=s+`</svg>`;
+    host.querySelectorAll(".dot").forEach(el=>{
+      el.onclick=()=>{
+        const r=rowsAll.find(x=>x.f===el.dataset.f);
+        info.innerHTML=`<h3>${esc(r.f)}</h3><div class="meta">канал ${r.ch}</div><hr>
+        <table>
+          <tr><th>z проти всіх 11 контролів</th><td class="num">${r.z>0?"+":""}${r.z}</td></tr>
+          <tr><th>z проти контролів того ж стовпця</th><td class="num">${r.zcol>0?"+":""}${r.zcol}</td></tr>
+          <tr><th>проти власного розкиду</th><td class="num">${r.own>0?"+":""}${r.own}</td></tr>
+          <tr><th>розкид реплік до контрольного</th><td class="num">${r.sdr}</td></tr>
+        </table>
+        <p class="hint">Два перші числа близькі означають, що ефект не є позиційним артефактом.</p>`;
+      };
+    });
+    const rep=D.bonus.repro.find(r=>r.dose===dose), cnt=D.bonus.count.find(r=>r.dose===dose);
+    info.innerHTML=`<h3>Доза ${dose}</h3><hr><table>
+      <tr><th>ознак із |z| &gt; 2</th><td class="num">${rep.features_abs_z_gt2} з 18</td></tr>
+      <tr><th>${T("косинус")} з EC80</th><td class="num">${rep.cosine_with_EC80.toFixed(2)}</td></tr>
+      <tr><th>клітин від контролю</th><td class="num">${cnt.pct_all11} %</td></tr>
+      <tr><th>номінальний ефект дози</th><td class="num">${cnt.nominal_effect_pct} %</td></tr>
+      <tr><th>спостережене падіння</th><td class="num">${cnt.observed_reduction_pct} %</td></tr>
+    </table>
+    ${dose==="EC20"?`<div class="bio"><b>Увага.</b> Відтворюваного фенотипу тут немає.
+      Єдина ознака з |z| &gt; 2 це максимальна яскравість ядра, і розкид між репліками там
+      у 5.4 раза більший за контрольний, тобто це одна лунка, а не фенотип. П'ять ознак
+      не згодні за напрямком із EC80.</div>`:""}
+    ${dose==="EC80"?`<div class="bio"><b>Для біолога.</b> Розрив між номінальними 80 %
+      і спостережуваними ${cnt.observed_reduction_pct} % становить ${cnt.gap_to_nominal}
+      відсоткових пунктів. Рівні EC калібрували окремим тестом життєздатності, це інший
+      endpoint. Розбіжність ми міряємо, не пояснюємо.</div>`:""}
+    <p class="hint">Клацніть стовпчик, щоб побачити всі три нормалізації цієї ознаки.</p>`;
+  }
+  root.querySelectorAll("[data-dose]").forEach(b=>b.onclick=()=>{
+    dose=b.dataset.dose;
+    root.querySelectorAll("[data-dose]").forEach(x=>x.classList.toggle("on",x===b)); draw();
+  });
+  root.querySelectorAll("[data-norm]").forEach(b=>b.onclick=()=>{
+    norm=b.dataset.norm;
+    root.querySelectorAll("[data-norm]").forEach(x=>x.classList.toggle("on",x===b)); draw();
+  });
+  const evi=root.querySelector("#ev-info"), base=evi.innerHTML;
+  root.querySelectorAll("[data-ev]").forEach(tr=>tr.onclick=()=>{
+    const r=D.bonus.evidence.rows[+tr.dataset.ev];
+    evi.innerHTML=`<h3>${esc(r["спостереження"])}</h3><hr><table>`+
+      D.bonus.evidence.classes.map((c,i)=>{
+        const v=String(r["ABCDE"[i]]||"");
+        return `<tr><th>${esc(c)}</th><td>${esc(v)}</td></tr>`;
+      }).join("")+`</table>
+      <p class="hint"><a href="#" data-back="1">повернутись до висновку</a></p>`;
+    evi.querySelector("[data-back]").onclick=e=>{e.preventDefault();evi.innerHTML=base;};
+  });
+  draw();
+};
+
+/* ---------- 7. Пошук по цифрах ---------- */
+const FACTS=[
+  ["Скільки лунок в основному завданні","52 лунки: 13 рядків по 4. Дванадцять умов плюс контроль DMSO.","лунки планшет дизайн"],
+  ["Скільки ознак лишилось після фільтрів","238 → 108. Прибрали 5 нерухомих у контролі і 125 дублікатів з |r| > 0.95.","ознаки фільтр кореляція"],
+  ["Чи залежить висновок від порога кореляції","Ні. При 0.90 лишається 85 ознак, при 0.95 сто вісім, порядок умов той самий, ранг 1.000.","поріг чутливість ознаки"],
+  ["Скільки умов відтворюються","Вісім із дванадцяти. Усі чотири провали на найнижчій дозі EC20.","відтворюваність репліки"],
+  ["Скільки контрольних лунок","Чотири, це три ступені вільності. Хі-квадрат дає для справжнього відхилення інтервал від 0.57 до 3.73 нашої оцінки.","контроль dmso дисперсія"],
+  ["Чому відтворюваність контролю від'ємна","Для стандартизованих векторів середня попарна кореляція не може бути меншою за −1/(n−1), при n = 4 це −1/3. Наївна оцінка −0.326 вперлась у цю межу. З виключенням лунки −0.198.","контроль кореляція межа"],
+  ["Чи є ефект позиції на планшеті","Не виявлено. Тренд p = 0.583, край проти центру p = 0.509, |rho| > 0.5 лише в 3 ознаках зі 108. Потужність низька, тож це не доказ відсутності.","позиція стовпець край"],
+  ["Скільки несе перша головна компонента","56.9 %, друга 12.4 %, разом 69.3 %.","pca pc1 дисперсія"],
+  ["Що означає перша компонента","Переважно силу впливу. Доза пояснює 62 % розкиду вздовж неї, сполука 26 %. З кількістю клітин кореляція −0.85 на лунках і −0.89 на умовах.","pca вісь інтерпретація клітини"],
+  ["Чи не є PC1 просто кількістю клітин","Ні. Викинули 11 count-залежних ознак і перерахували з нуля, нова вісь збігається зі старою, ранг 0.996.","циркулярність pca перевірка"],
+  ["Скільки ознак міняються однаково в усіх сполук","Однаковий знак мають 68, а з порогом |z| > 3 у всіх чотирьох лишається 31 зі 108.","спільне напрямок ознаки"],
+  ["Що з Cmpd 3","На EC90 слабший, ніж на EC50: амплітуда падає на 39 %. Напрямок зберігається, косинус +0.85, проєкція 0.52. Клітин 32 %, CV 38 %.","cmpd3 інверсія немонотонність"],
+  ["Результат класифікатора","2 умови з 12, p = 0.81. Перебрано всі 576 перестановок, 467 влучають не гірше.","класифікатор точність перестановки"],
+  ["Звідки 576 перестановок","Мітки перемішуються всередині трьох рівнів дози: 24³ = 13824, але глобальне перейменування класів точності не змінює, тому незалежних 24² = 576.","перестановки нуль тест"],
+  ["Яка межа чутливості","7 влучань із 12, тобто 58 %. Біноміальне наближення дало б 6 і збрехало б у наш бік.","потужність межа поріг"],
+  ["Чи розрізняються сполуки всередині дози","На EC90 шістнадцять із шістнадцяти, p < 0.0005. На EC50 тринадцять, на EC20 сім, p = 0.09. Перестановка тут порушує обмінність, тому це описова міра.","within dose розрізнення"],
+  ["Скільки лунок у бонусі","85 усього, у роботі 20: дев'ять лунок X і одинадцять контрольних у тій самій зоні. Решта 65 поза робочим діапазоном.","бонус лунки зона"],
+  ["Фенотип сполуки X","На EC80 площа клітини +12.7, площа ядра +9.0, ядерець на клітину +5.7, середня яскравість ДНК −3.9, клітин 85.6 % від контролю.","бонус фенотип профіль"],
+  ["Чи витримує бонус суворішу перевірку","Так. Поділивши зсув на розкид власних реплік: площа ядра 8.4, ядерця 11.7, яскравість ДНК −6.4, площа клітини 3.5. Кількість клітин падає до −1.3.","бонус нормалізація перевірка"],
+  ["Чи дозозалежний фенотип X","Так. Косинус EC80 з EC50 +0.84, з EC20 +0.16. Ознак з |z| > 2: сім, три, одна.","бонус доза косинус"],
+  ["Який механізм у X","B, інгібітори HDAC, найімовірніший. C, пошкодження ДНК із сенесценцією, не виключений. D, Aurora і PLK, не перевіряється взагалі. A і E суперечать даним.","бонус механізм hdac клас"],
+  ["Чому D не перевіряється","Його відрізнила б багатоядерність, а лічильники ядер і клітин у цих даних збігаються точно до одиниці в кожній лунці. Відношення завжди 1 за побудовою.","бонус aurora багатоядерність"],
+  ["Чому не порівняли X із сполуками основного завдання","Різні лінії: 4T1 проти MDA-MB-231. Спільних ознак за назвою лише 10 з 19, і площа клітини, головний сигнал, між наборами не зіставна: у бонусі вона в каналі мітохондрій, у головному в каналі РНК.","порівняння лінії ознаки"],
+  ["Чи рахували тест значущості для бонусу","Ні. Три лунки проти одинадцяти дають 364 розбиття, тобто мінімальне p = 0.0027. Замість тесту подали розмір ефекту двома знаменниками.","бонус тест p-value"],
+  ["Розрив між EC80 і спостережуваним","Номінально 80 % ефекту, спостережене падіння кількості клітин 14.4 %. Розрив 65.6 пункту. Рівні EC калібрували окремим тестом життєздатності.","бонус ec80 розрив життєздатність"]
+];
+function renderFacts(){
+  return `
+  <div class="label">для питань журі</div>
+  <h2>Усі числа, які ми можемо назвати, з пошуком за словом</h2>
+  <input id="q" placeholder="почніть вводити: доза, контроль, перестановки, HDAC, PCA…">
+  <div id="facts" style="margin-top:14px"></div>`;
+}
+WIRE.facts = root => {
+  const q=root.querySelector("#q"), box=root.querySelector("#facts");
+  function show(){
+    const s=q.value.trim().toLowerCase();
+    const hits=FACTS.filter(f=>!s||(f[0]+" "+f[1]+" "+f[2]).toLowerCase().includes(s));
+    box.innerHTML = hits.length
+      ? hits.map(f=>{
+          const hl=t=>s?esc(t).replace(new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi"),m=>`<mark>${m}</mark>`):esc(t);
+          return `<div class="fact"><div class="q">${hl(f[0])}</div><div class="a">${hl(f[1])}</div></div>`;
+        }).join("")
+      : `<p class="hint">Нічого не знайшлось. Це означає, що такого числа в нас немає,
+         і на захисті так і треба сказати.</p>`;
+  }
+  q.oninput=show; show();
+};
+
+/* ---------- 8. Словник ---------- */
+function renderGloss(){
+  return `
+  <div class="label">терміни</div>
+  <h2>Словник, щоб презентацію можна було читати без біологічного фону</h2>
+  <table>${Object.entries(GLOSS).map(([k,v])=>
+    `<tr><th style="width:170px;vertical-align:top">${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>
+  <div class="foot">
+    Код, дані й усі перевірки: <a href="https://github.com/llllenah/jinx-cell-painting"
+    target="_blank" rel="noopener">github.com/llllenah/jinx-cell-painting</a>.
+    Числа на цій сторінці згенеровані з тих самих CSV, що й у репозиторії.
+  </div>`;
+}
+
+boot();
+</script>
+</body>
+</html>
