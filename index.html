@@ -36,6 +36,9 @@ nav button:hover{color:var(--ink)}
 nav button.on{color:var(--accent);border-bottom-color:var(--accent)}
 
 main{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+html,body{overflow-x:hidden;max-width:100%}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.scroll table{min-width:520px}
 section{display:none;animation:fade .25s ease}
 section.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -63,6 +66,19 @@ hr{border:none;border-top:1px solid var(--hair);margin:16px 0}
 .card{border:1px solid var(--hair);background:#fff;padding:15px 17px}
 .card h3{font-size:17px;margin-bottom:5px}
 .card .meta{font-size:12px;color:var(--grey)}
+@media(max-width:620px){
+  h2{font-size:21px}
+  main{padding:18px 14px 60px}
+  nav{padding:0 14px}
+  header{padding:8px 14px;gap:10px}
+  header .sub{display:none}
+  .plate{grid-template-columns:18px repeat(4,1fr)}
+  .hm td{min-width:46px;font-size:11px;padding:5px 2px}
+  .hm th{font-size:10px}
+  .game,.card{padding:13px 14px}
+  .big{font-size:25px}
+  table th,table td{padding:5px 6px}
+}
 .big{font-family:var(--head);font-size:30px;line-height:1.1}
 .big small{font-size:13px;color:var(--grey);font-family:var(--body);display:block;margin-top:3px}
 
@@ -532,7 +548,7 @@ function renderHeat(){
     <button class="go" data-step>показати по дозах</button>
   </div>
   <div class="cols">
-    <div>${t}</table></div>
+    <div class="scroll">${t}</table></div>
     <div id="heat-info" class="card">
       <h3>Як читати</h3>
       <p>Рядки це 12 ${T("умова","умов")}, стовпці п'ять частин клітини. Читайте згори вниз
@@ -576,7 +592,7 @@ WIRE.heat=root=>{
         <tr><th>напрямок зберігся, косинус</th><td class="num">+0.85</td></tr>
         <tr><th>клітин лишилось</th><td class="num">32 %</td></tr>
         <tr><th>розкид між лунками</th><td class="num">38 %</td></tr></table>
-        <p class="lead">Перед тим як казати «біологія», ми відкинули чотири технічні пояснення
+        <p class="lead">Чотири технічні пояснення ми відкинули
         ${Q("Усереднення по лунці, одна зіпсована лунка, зміна напрямку замість сили, збій нормалізації. Жодне не підійшло.")}.</p>`;
     } else if(b.dataset.hl==="wv4"){
       pick(["Piperine EC90","Cmpd 1 EC90"]);
