@@ -947,6 +947,19 @@ top_df.to_csv(RESULTS / "main_top_features.csv", index=False, encoding="utf-8")
 print("\nпровідні ознаки на EC90:")
 print(top_df[top_df["condition"].str.endswith("EC90")].to_string(index=False))
 
+# Спільний напрямок на EC90. Критерій: однаковий знак у всіх чотирьох сполук
+# І |z| > 3 у кожної. Без порога на величину збіг знака трапляється часто й
+# випадково, тому саме число «однаковий знак» подавати як результат не можна.
+ec90 = profiles.loc[[f"{c} EC90" for c in COMPOUNDS]]
+same_sign = (np.sign(ec90) == np.sign(ec90.iloc[0])).all(axis=0)
+strong = (ec90.abs() > 3).all(axis=0)
+shared = SELECTED_IDX = ec90.columns[same_sign & strong]
+print(f"\nспільний напрямок на EC90: {same_sign.sum()} ознак зі знаком, "
+      f"з них {len(shared)} мають |z| > 3 у всіх чотирьох")
+pd.DataFrame({"feature": shared,
+              **{c: ec90.loc[f"{c} EC90", shared].round(1).to_numpy() for c in COMPOUNDS}}
+             ).to_csv(RESULTS / "main_shared_direction.csv", index=False, encoding="utf-8")
+
 # %% [markdown]
 # ## 10. Наскільки добуток середніх наближає середнє добутку
 #

@@ -279,6 +279,8 @@ Piperine EC90            Cells Intensity (Cell) wv4  32.75     вгору      C
   Cmpd 3 EC90 Cells Total Intensity-Bckg (Cyto) wv5  23.29     вгору      Cells              мітохондрії (wv5) інтенсивність            21.0
   Cmpd 3 EC90        Organelles Total Intensity wv4  15.77     вгору Organelles мембрана, Гольджі, актин (wv4) інтенсивність            55.2
   Cmpd 3 EC90                     Cells Entropy wv4  14.76     вгору      Cells мембрана, Гольджі, актин (wv4)      текстура            90.3
+
+спільний напрямок на EC90: 68 ознак зі знаком, з них 31 мають |z| > 3 у всіх чотирьох
 Total / (Area x Intensity): медіана 0.9971, межі 0.9787 до 1.0430
 
 відношення за умовами:

@@ -1,0 +1,32 @@
+feature,Piperine,Cmpd 1,Cmpd 2,Cmpd 3
+Nuclei Area wv1,-53.4,-65.7,-62.6,-6.8
+Nuclei Intensity wv1,15.0,11.1,28.9,3.8
+Nuclei Intensity CV wv1,6.0,14.1,23.4,5.3
+Nuclei Total Intensity-Bckg wv1,9.6,8.7,35.0,6.2
+Nuclei Intensity/Global Bckg wv1,6.3,16.6,55.3,14.1
+Nuclei Energy wv1,14.5,17.6,20.9,10.4
+Nuclei Grey Level Non uniformity wv1,-36.3,-37.3,-57.2,-9.4
+Nuclei Intensity wv2,15.6,15.4,30.6,12.9
+Nuclei Total Intensity wv2,5.5,3.8,14.4,10.9
+Nuclei Intensity CV wv2,7.3,5.3,17.2,5.8
+Nuclei Low Grey Level Run Emphasis wv2,-7.2,-7.4,-8.3,-5.3
+Nuclei Total Intensity wv3,5.7,3.2,14.4,8.1
+Nuclei Low Grey Level Run Emphasis wv3,-6.2,-5.6,-8.0,-4.6
+Cells Form Factor wv3,4.6,7.9,8.0,4.6
+Cells Elongation wv3,-4.7,-4.9,-5.3,-4.4
+Cells Compactness wv3,5.4,6.0,4.7,3.1
+Cells Intensity (Cell) wv3,9.6,5.6,12.2,7.1
+Cells Global Bckg Intensity wv3,-3.4,-5.4,-6.2,-4.7
+Cells Cell/Bckg Intensity wv3,47.2,53.0,87.5,29.7
+Cells Cyto Intensity/Global Bckg wv3,6.6,10.9,20.6,10.6
+Cells Intensity (Cell) wv2,8.6,9.4,11.3,9.4
+Cells Intensity (Cyto) wv2,5.7,6.6,4.3,7.9
+Cells Total Intensity (Cell) wv2,3.5,3.5,6.2,8.8
+Cells Intensity-Bckg(Cyto) wv2,16.8,23.1,25.7,14.7
+Cells Cell/Bckg Intensity wv4,72.7,17.8,48.7,26.4
+Cells Skewness wv4,-13.1,-14.7,-5.0,-8.5
+Cells Grey Level Non uniformity wv4,-25.0,-12.2,-28.6,-8.7
+Cells Low Grey Level Run Emphasis wv4,-10.1,-4.1,-5.3,-8.8
+Cells Intensity (Cyto) wv5,5.8,4.5,5.6,6.4
+Cells Total Intensity-Bckg (Cyto) wv5,20.1,23.3,38.6,23.3
+Organelles Intensity CV wv4,-3.9,-5.9,-3.3,-3.6
