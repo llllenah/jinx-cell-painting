@@ -528,7 +528,7 @@ function renderHeat(){
   const h=D.heat,mx=Math.max(...h.values.flat());
   const col=v=>`rgba(31,86,115,${0.10+0.85*v/mx})`;
   let t=`<table class="hm"><tr><th></th>`+h.channels.map(c=>
-    `<th>${esc(c.replace(", ",",<br>"))}</th>`).join("")+`</tr>`;
+    `<th>${esc(c).replace(", ",",<br>")}</th>`).join("")+`</tr>`;
   h.conds.forEach((c,i)=>{
     t+=`<tr data-cond="${esc(c)}"><th class="rowh">${esc(c)}</th>`+
       h.values[i].map((v,j)=>`<td data-i="${i}" data-j="${j}" style="background:${col(v)};
