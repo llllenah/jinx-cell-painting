@@ -566,13 +566,41 @@ function renderHeat(){
 WIRE.heat=root=>{
   const info=root.querySelector("#heat-info"),h=D.heat,rows=[...root.querySelectorAll(".hm tr[data-cond]")];
   const base=info.innerHTML;
+  const WV=["wv1","wv2","wv3","wv4","wv5"];
   const cell=(i,j)=>{
-    const v=h.values[i][j],cond=h.conds[i],colv=h.values.map(r=>r[j]);
-    info.innerHTML=`<h3>${esc(cond)}</h3><div class="meta">${esc(h.channels[j])}</div><hr>
-      <table><tr><th>сила ефекту</th><td class="num">${v.toFixed(1)}</td></tr>
-      <tr><th>місце в стовпці</th><td class="num">${colv.filter(x=>x>v).length+1} з 12</td></tr>
-      <tr><th>найсильніший канал умови</th><td>${esc(h.channels[h.values[i].indexOf(Math.max(...h.values[i]))])}</td></tr>
-      </table><p class="lead">У контролі ця величина 0.2, тобто фактично нуль.</p>`;
+    const v=h.values[i][j],cond=h.conds[i],chName=h.channels[j],wv=WV[j];
+    const [cmp,dose]=[cond.slice(0,cond.lastIndexOf(" ")),cond.slice(cond.lastIndexOf(" ")+1)];
+    // дозовий ряд цієї речовини в цьому каналі
+    const ser=["EC20","EC50","EC90"].map(d=>{
+      const r=h.conds.indexOf(cmp+" "+d);return r<0?null:h.values[r][j];});
+    const mono=ser.every((x,k)=>k===0||x===null||x>=ser[k-1]);
+    // хто сильніший у цьому каналі на цій дозі
+    const same=h.conds.map((c,r)=>({c,v:h.values[r][j]})).filter(o=>o.c.endsWith(dose))
+      .sort((x,y)=>y.v-x.v);
+    const place=same.findIndex(o=>o.c===cond)+1;
+    const tops=(h.top[cond]||{})[wv]||[];
+    info.innerHTML=`<h3>${esc(cmp)} ${esc(dose)}</h3>
+      <div class="meta">${esc(chName)}, сила зміни ${v.toFixed(1)}</div><hr>
+      ${tops.length?`<div class="meta">що саме змінилось у цій частині клітини</div>
+      <table>${tops.map(f=>`<tr><td>${esc(f.f.replace(" "+wv,""))}</td>
+        <td class="num" style="color:${f.z<0?"var(--warm)":"var(--good)"}">${f.z>0?"+":""}${f.z}</td></tr>`).join("")}</table>
+      <p class="lead">Мінус це менше, ніж у контролі, плюс це більше
+      ${Q("Тут знак є, бо це окремі ознаки. У самій таблиці знака немає: там сума квадратів, тобто тільки сила.")}.</p><hr>`:""}
+      <div class="meta">${esc(cmp)} по дозах у цьому каналі</div>
+      <table><tr>${["EC20","EC50","EC90"].map((d,k)=>
+        `<td style="text-align:center;font-weight:${d===dose?"600":"400"};
+          color:${d===dose?"var(--accent)":"var(--ink)"}">${d}<br>${ser[k]===null?"—":ser[k].toFixed(0)}</td>`).join("")}</tr></table>
+      <p class="lead">${mono?"Доза працює як треба: що більше, то сильніше."
+        :"Правило порушене: більша доза дала меншу зміну "+Q("Це Cmpd 3. Падіння не в одному каналі, а в усіх п'яти одночасно, тому на артефакт не схоже.")}</p>
+      <hr>
+      <div class="meta">на дозі ${esc(dose)} у цьому каналі</div>
+      <table>${same.map(o=>`<tr style="${o.c===cond?"background:#F2F6F8":""}">
+        <td>${esc(o.c.slice(0,o.c.lastIndexOf(" ")))}</td>
+        <td class="num">${o.v.toFixed(0)}</td></tr>`).join("")}</table>
+      <p class="lead">${place===1?"Найсильніша з чотирьох тут."
+        :place===4?"Найслабша з чотирьох тут."
+        :place+" місце з чотирьох."} ${same[0].v>=2*same[3].v
+        ?"Розрив між першою і останньою більш ніж удвічі.":""}</p>`;
     info.classList.remove("pulse");void info.offsetWidth;info.classList.add("pulse");
   };
   root.querySelectorAll(".hm td").forEach(td=>td.onclick=()=>cell(+td.dataset.i,+td.dataset.j));

@@ -28,6 +28,7 @@ def build():
     clf = rows("main_classification.csv").iloc[0]
     within = rows("main_within_dose.csv")
     shared = rows("main_shared_direction.csv")
+    zprof = rows("warmup_profiles_z.csv", index_col=0)
     cos = rows("main_cosine_similarity.csv", index_col=0)
     bx = rows("bonus_X_profile.csv")
     brep = rows("bonus_replicate_consistency.csv")
@@ -76,6 +77,19 @@ def build():
             "conds": list(heat.index),
             "channels": list(heat.columns),
             "values": [[round(float(v), 1) for v in row] for row in heat.to_numpy()],
+            # Для кожної умови й каналу: три ознаки з найбільшим |z|, зі знаком.
+            # Без них клік по клітинці показував би лише те саме число іншими словами.
+            "top": {
+                cond: {
+                    ch: [
+                        {"f": f, "z": round(float(zprof.loc[cond, f]), 1)}
+                        for f in zprof.loc[cond, [c for c in zprof.columns if c.endswith(ch)]]
+                                      .abs().sort_values(ascending=False).head(3).index
+                    ]
+                    for ch in ("wv1", "wv2", "wv3", "wv4", "wv5")
+                }
+                for cond in heat.index
+            },
         },
         "shared": {
             "n": len(shared),
